@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>リレキト LINEリッチメニュー</title>
+<!-- 書き出し: Chrome --headless --screenshot --window-size=2500,1686 でPNGにする -->
+<!-- LINEの「大・上1つ＋下2つ」テンプレートに合わせ、上下とも高さ843px、下段は左右1250pxで区切る -->
+<style>
+  :root {
+    --blue: #2563EB;
+    --blue-deep: #1D4ED8;
+    --blue-pale: #BFDBFE;
+    --ink: #0F172A;
+    --muted: #64748B;
+    --paper: #F1F5F9;
+    --line: #E2E8F0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 2500px; height: 1686px; overflow: hidden; }
+  body {
+    background: var(--paper);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 上段（A）: 予約 */
+  .hero {
+    position: absolute; left: 0; top: 0; width: 2500px; height: 843px;
+    background: var(--blue);
+    padding: 120px 170px 0;
+    color: #fff;
+    /* ロゴと同じ「書類の折り返し」を右上の角に */
+    clip-path: polygon(0 0, 2280px 0, 2500px 220px, 2500px 100%, 0 100%);
+  }
+  .fold {
+    position: absolute; left: 2280px; top: 0; width: 220px; height: 220px;
+    background: var(--blue-pale);
+    clip-path: polygon(0 0, 0 100%, 100% 100%);
+  }
+  .eyebrow {
+    display: flex; align-items: center; gap: 36px;
+    font-size: 62px; font-weight: 600; letter-spacing: 0.04em;
+  }
+  .tag {
+    background: #fff; color: var(--blue);
+    font-weight: 800; padding: 10px 34px 14px; border-radius: 10px;
+  }
+  .eyebrow .sep { width: 4px; height: 54px; background: rgba(255,255,255,.45); }
+  h1 {
+    margin-top: 56px;
+    font-size: 188px; font-weight: 800; line-height: 1.1; letter-spacing: -0.01em;
+  }
+  .sub {
+    margin-top: 36px;
+    font-size: 62px; font-weight: 500; color: rgba(255,255,255,.88); letter-spacing: 0.02em;
+  }
+  .cta {
+    position: absolute; right: 170px; bottom: 96px;
+    display: flex; align-items: center; gap: 30px;
+    background: #fff; color: var(--blue-deep);
+    font-size: 78px; font-weight: 800; letter-spacing: 0.04em;
+    padding: 34px 56px 38px 76px; border-radius: 999px;
+  }
+  .cta svg { width: 64px; height: 64px; }
+
+  /* 下段（B・C）: よくある質問／担当に質問 */
+  .card {
+    position: absolute; top: 843px; width: 1250px; height: 843px;
+    background: #fff;
+    border-top: 3px solid var(--line);
+    padding: 150px 130px 0;
+  }
+  .card.left { left: 0; border-right: 3px solid var(--line); }
+  .card.right { left: 1250px; }
+  .num {
+    font-size: 54px; font-weight: 700; color: var(--blue); letter-spacing: 0.06em;
+    display: flex; align-items: center; gap: 24px;
+  }
+  .num::after { content: ""; width: 90px; height: 4px; background: var(--blue); border-radius: 2px; }
+  h2 {
+    margin-top: 48px;
+    font-size: 128px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1;
+  }
+  .card p {
+    margin-top: 40px;
+    font-size: 62px; font-weight: 500; color: var(--muted);
+  }
+  .arrow {
+    position: absolute; right: 130px; bottom: 130px;
+    width: 150px; height: 150px; border-radius: 50%;
+    border: 6px solid var(--blue);
+    display: grid; place-items: center;
+  }
+  .arrow svg { width: 64px; height: 64px; }
+</style>
+</head>
+<body>
+  <section class="hero">
+    <div class="eyebrow">
+      <span class="tag">無料</span>
+      <span>オンライン</span>
+      <span class="sep"></span>
+      <span>未経験から営業職へ</span>
+    </div>
+    <h1>転職相談・面接練習</h1>
+    <p class="sub">履歴書の見直しも、提携の転職エージェントが担当</p>
+    <div class="cta">
+      予約する
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </div>
+  </section>
+  <div class="fold"></div>
+
+  <section class="card left">
+    <div class="num">すぐに回答</div>
+    <h2>よくある質問</h2>
+    <p>料金・担当・申し込み方法</p>
+    <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+  </section>
+
+  <section class="card right">
+    <div class="num">担当がお返事</div>
+    <h2>質問する</h2>
+    <p>平日10〜18時に回答します</p>
+    <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+  </section>
+</body>
+</html>
