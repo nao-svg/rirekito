@@ -7,6 +7,7 @@ interface Props {
   data: BasicInfo;
   onChange: (data: BasicInfo) => void;
   onNext: () => void;
+  onBack: () => void;
   nextLabel?: string;
 }
 
@@ -54,7 +55,7 @@ function cropImage(src: string, zoom: number): Promise<string> {
   });
 }
 
-export default function Step1BasicInfo({ data, onChange, onNext, nextLabel = "次へ：自己診断へ進む →" }: Props) {
+export default function Step1BasicInfo({ data, onChange, onNext, onBack, nextLabel = "次へ：自己診断へ進む →" }: Props) {
   const [phoneError, setPhoneError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -333,9 +334,9 @@ export default function Step1BasicInfo({ data, onChange, onNext, nextLabel = "�
             ＋ 追加
           </button>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-5 sm:space-y-2">
           {data.education.map((entry, i) => (
-            <div key={i} className="flex gap-2 items-center">
+            <div key={i} className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
               <input
                 type="text"
                 value={entry.year}
@@ -352,20 +353,20 @@ export default function Step1BasicInfo({ data, onChange, onNext, nextLabel = "�
                 className="w-14 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <span className="text-sm text-gray-500">月</span>
+              <select
+                value={entry.label}
+                onChange={(e) => updateEducation(i, "label", e.target.value)}
+                className="flex-1 sm:flex-none sm:order-last sm:w-24 border border-gray-300 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {LABELS.map((l) => <option key={l} value={l}>{l}</option>)}
+              </select>
               <input
                 type="text"
                 value={entry.description}
                 onChange={(e) => updateEducation(i, "description", e.target.value)}
                 placeholder="〇〇大学 〇〇学部"
-                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="min-w-0 basis-full sm:basis-0 sm:grow border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
-              <select
-                value={entry.label}
-                onChange={(e) => updateEducation(i, "label", e.target.value)}
-                className="w-24 border border-gray-300 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {LABELS.map((l) => <option key={l} value={l}>{l}</option>)}
-              </select>
             </div>
           ))}
         </div>
@@ -382,9 +383,9 @@ export default function Step1BasicInfo({ data, onChange, onNext, nextLabel = "�
             ＋ 追加
           </button>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-5 sm:space-y-2">
           {data.workHistory.map((entry, i) => (
-            <div key={i} className="flex gap-2 items-center">
+            <div key={i} className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
               <input
                 type="text"
                 value={entry.year}
@@ -401,20 +402,20 @@ export default function Step1BasicInfo({ data, onChange, onNext, nextLabel = "�
                 className="w-14 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <span className="text-sm text-gray-500">月</span>
+              <select
+                value={entry.label}
+                onChange={(e) => updateWork(i, "label", e.target.value)}
+                className="flex-1 sm:flex-none sm:order-last sm:w-24 border border-gray-300 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {LABELS.map((l) => <option key={l} value={l}>{l}</option>)}
+              </select>
               <input
                 type="text"
                 value={entry.description}
                 onChange={(e) => updateWork(i, "description", e.target.value)}
                 placeholder="株式会社〇〇"
-                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="min-w-0 basis-full sm:basis-0 sm:grow border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
-              <select
-                value={entry.label}
-                onChange={(e) => updateWork(i, "label", e.target.value)}
-                className="w-24 border border-gray-300 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {LABELS.map((l) => <option key={l} value={l}>{l}</option>)}
-              </select>
             </div>
           ))}
         </div>
@@ -431,15 +432,15 @@ export default function Step1BasicInfo({ data, onChange, onNext, nextLabel = "�
             ＋ 追加
           </button>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-5 sm:space-y-2">
           {data.certifications.map((cert, i) => (
-            <div key={i} className="flex gap-2 items-center">
+            <div key={i} className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
               <input
                 type="text"
                 value={cert.name}
                 onChange={(e) => updateCert(i, "name", e.target.value)}
                 placeholder="日商簿記2級"
-                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="min-w-0 basis-full sm:basis-0 sm:grow border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <input
                 type="text"
@@ -456,7 +457,7 @@ export default function Step1BasicInfo({ data, onChange, onNext, nextLabel = "�
                 placeholder="3"
                 className="w-14 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
-              <span className="text-sm text-gray-500">月取得</span>
+              <span className="text-sm text-gray-500 whitespace-nowrap">月取得</span>
             </div>
           ))}
         </div>
@@ -475,26 +476,35 @@ export default function Step1BasicInfo({ data, onChange, onNext, nextLabel = "�
         <p className="text-xs text-gray-400 mt-1">特に希望がなければ「貴社の規定に従います。」のままでOK</p>
       </div>
 
-      <button
-        onClick={() => {
-          setSubmitted(true);
-          setPhoneError(validatePhone(data.phone));
-          setEmailError(validateEmail(data.email));
-          if (isValid) {
-            setIsNavigating(true);
-            onNext();
-          }
-        }}
-        disabled={isNavigating}
-        className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-      >
-        {isNavigating ? (
-          <>
-            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            処理中...
-          </>
-        ) : nextLabel}
-      </button>
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex-1 border border-gray-300 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-50 transition"
+        >
+          ← 戻る
+        </button>
+        <button
+          onClick={() => {
+            setSubmitted(true);
+            setPhoneError(validatePhone(data.phone));
+            setEmailError(validateEmail(data.email));
+            if (isValid) {
+              setIsNavigating(true);
+              onNext();
+            }
+          }}
+          disabled={isNavigating}
+          className="flex-[2] bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {isNavigating ? (
+            <>
+              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              処理中...
+            </>
+          ) : nextLabel}
+        </button>
+      </div>
     </div>
   );
 }

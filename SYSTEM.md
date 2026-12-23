@@ -19,9 +19,9 @@
 ```
 [無料履歴書ツール] ← SNS・インフルエンサー集客
         ↓
-   診断 → 結果 → 出口を選ぶ
+   診断 → 結果（ここで2つの出口から選ぶ）
         ├ 出口B：自分で完成（ダウンロード時に連絡先＋同意取得 → users / resumes）
-        └ 出口A：プロと一緒に仕上げる（面談申し込み＋同意 → sales_leads、kanata へ通知メール）
+        └ 出口A：プロに無料で相談する（面談申し込み＋同意 → sales_leads、kanata へ通知メール）
         ↓
 [B2B] 有料職業紹介許可を持つ提携先企業に求職者を紹介（面談課金）
 ```
@@ -64,7 +64,6 @@ src/
 │   └── steps/
 │       ├── Step2Diagnosis.tsx    # 診断
 │       ├── Step3Result.tsx       # 診断結果
-│       ├── ExitChoice.tsx        # 2つの出口の選択
 │       ├── LeadForm.tsx          # 出口A：面談申し込みフォーム
 │       ├── Step1BasicInfo.tsx    # 出口B：基本情報入力
 │       ├── CareerInput.tsx       # 出口B：職務経歴の入力
@@ -101,13 +100,13 @@ diagnosis 診断（10問・三択＋経験の質問）
 result 診断結果
   └─ タイプ表示。経験が無い人にも「営業マン、いける！」と伝える
 
-exit 出口の選択
+（結果画面の2つのボタンで出口を選ぶ）
   ├─ 出口B：自分で完成
   │    basic 基本情報 → career 職務経歴（/api/career-summary）→ download
   │    └─ 同意モーダル →「同意してダウンロード」→ /api/register で保存＋PDF取得
-  └─ 出口A：プロと一緒に仕上げる（PARTNER_READY のときのみ）
+  └─ 出口A：プロに無料で相談する（PARTNER_READY のときのみ）
        lead 面談申し込みフォーム＋同意 → /api/leads（leads に保存、kanata へ通知）
-       └─ 完了画面で提携先の LINE を案内
+       └─ 完了画面で連絡の期限（1営業日以内。「土日祝」希望の人は次の土日祝）と流れを案内。LINE 希望の人には提携先の LINE も案内
 ```
 
 診断結果は、出口を選ぶまでブラウザの `sessionStorage`（`rirekito_flow_v1`。タブを閉じると消える。流入元 `ref_source` も同じ）にだけ保存し、サーバーには保存しない（AI 生成のための送信を除く）。

@@ -23,3 +23,13 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* iPhone は 16px 未満の入力欄をタップすると画面を拡大するため、スマホ・タブレットでは 16px にする。
+   レイヤーの外に書いて、各画面の text-sm より優先させる */
+@media (max-width: 639px), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

@@ -178,23 +178,30 @@ export default function CareerInput({ value, onChange, onNext, onBack }: CareerI
             <p className="block text-sm font-medium text-gray-700 mb-1">
               期間 <span className="text-xs text-red-500">必須</span>
             </p>
-            <div className="flex items-center gap-2">
-              <input
-                type="month"
-                aria-label={`勤務先${i + 1}のはじめた月`}
-                value={job.start}
-                onChange={(e) => updateJob(i, { start: e.target.value })}
-                className={INPUT}
-              />
-              <span className="text-sm text-gray-500 shrink-0">〜</span>
-              <input
-                type="month"
-                aria-label={`勤務先${i + 1}のやめた月`}
-                value={job.end}
-                onChange={(e) => updateJob(i, { end: e.target.value })}
-                disabled={job.end === ""}
-                className={INPUT}
-              />
+            {/* スマホでは縦に並べる（年月の欄は縮まず、横に2つ並べると小さい機種ではみ出すため） */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+              <label className="min-w-0 flex-1">
+                <span className="mb-1 block text-xs text-gray-600">はじめた月</span>
+                <input
+                  type="month"
+                  aria-label={`勤務先${i + 1}のはじめた月`}
+                  value={job.start}
+                  onChange={(e) => updateJob(i, { start: e.target.value })}
+                  className={INPUT}
+                />
+              </label>
+              <span className="hidden shrink-0 pb-2 text-sm text-gray-500 sm:block">〜</span>
+              <label className="min-w-0 flex-1">
+                <span className="mb-1 block text-xs text-gray-600">やめた月</span>
+                <input
+                  type="month"
+                  aria-label={`勤務先${i + 1}のやめた月`}
+                  value={job.end}
+                  onChange={(e) => updateJob(i, { end: e.target.value })}
+                  disabled={job.end === ""}
+                  className={INPUT}
+                />
+              </label>
             </div>
             <label className="mt-2 flex items-center gap-2 text-sm text-gray-700">
               <input

@@ -9,6 +9,11 @@ export const CONTACT_METHOD_LABELS: Record<(typeof CONTACT_METHODS)[number], str
 };
 export const CONTACT_TIMES = ["平日 午前", "平日 午後", "平日 夜（18時以降）", "土日祝", "いつでも"] as const;
 
+/** 申し込み後の画面で約束する連絡の期限。変えるときは提携先が守れるか確認する */
+export function contactDeadline(contactTime: string): string {
+  return contactTime === "土日祝" ? "次の土日祝" : "1営業日以内";
+}
+
 // 全角数字を半角にし、数字以外（ハイフン・空白など）を取り除く
 function normalizePhone(v: string): string {
   return v

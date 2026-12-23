@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { DiagnosisAnswer, DiagnosisResult } from "@/types";
+import { useEffect, useMemo } from "react";
+import { DiagnosisAnswer } from "@/types";
+import ResultActions from "@/components/ResultActions";
 import { STAFF_TYPES } from "@/data/types";
 import { JOBS_BY_TYPE } from "@/data/jobs";
 import { calcDiagnosis } from "@/data/scoring";
@@ -10,13 +11,12 @@ import { encouragementReasons, type ExperienceAnswers } from "@/data/experience"
 interface Props {
   answers: DiagnosisAnswer[];
   experience: ExperienceAnswers;
-  onNext: (result: DiagnosisResult) => void;
+  onConsult: () => void;
+  onSelf: () => void;
   onBack: () => void;
 }
 
-export default function Step3Result({ answers, experience, onNext, onBack }: Props) {
-  const [isNavigating, setIsNavigating] = useState(false);
-
+export default function Step3Result({ answers, experience, onConsult, onSelf, onBack }: Props) {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
@@ -45,14 +45,6 @@ export default function Step3Result({ answers, experience, onNext, onBack }: Pro
 
   const typeDef = STAFF_TYPES.find((t) => t.name === result.type)!;
   const job = JOBS_BY_TYPE[result.type];
-
-  const handleNext = () => {
-    onNext({
-      type: result.type,
-      description: typeDef.description,
-      selfPR: "",
-    });
-  };
 
   return (
     <div className="space-y-8">
@@ -91,6 +83,8 @@ export default function Step3Result({ answers, experience, onNext, onBack }: Pro
         <h4 className="text-sm font-semibold text-gray-700 mb-2">あなたの特徴</h4>
         <p className="text-sm text-gray-600 leading-relaxed">{typeDef.description}</p>
       </div>
+
+      <ResultActions onConsult={onConsult} onSelf={onSelf} />
 
       {/* 向いている職種 */}
       <div>
@@ -144,24 +138,12 @@ export default function Step3Result({ answers, experience, onNext, onBack }: Pro
         <p className="text-xs text-gray-400 mt-2">※掲載内容はイメージです。実在の求人ではありません。</p>
       </div>
 
-      <div className="flex gap-3">
-        <button
-          onClick={onBack}
-          className="flex-1 border border-gray-300 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-50 transition"
-        >
-          ← 戻る
-        </button>
-        <button
-          onClick={() => { setIsNavigating(true); handleNext(); }}
-          disabled={isNavigating}
-          className="flex-[2] bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          {isNavigating ? (
-            <>
-              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              処理中...
-            </>
-          ) : "次へ →"}
+      {/* 下まで読んだ人が、上に戻らずに進めるように */}
+      <ResultActions onConsult={onConsult} onSelf={onSelf} />
+
+      <div className="text-center">
+        <button type="button" onClick={onBack} className="px-4 py-2 text-sm text-gray-500 underline">
+          ← 診断に戻る
         </button>
       </div>
     </div>

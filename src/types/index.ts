@@ -62,7 +62,6 @@ export type Screen =
   | "landing"
   | "diagnosis"
   | "result"
-  | "exit"
   | "lead"
   | "basic"
   | "career"
@@ -72,7 +71,6 @@ export const SCREENS: readonly Screen[] = [
   "landing",
   "diagnosis",
   "result",
-  "exit",
   "lead",
   "basic",
   "career",
