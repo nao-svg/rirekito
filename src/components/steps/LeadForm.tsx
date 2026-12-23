@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { FreeAnswers, StaffType } from "@/types";
 import { ACTIVE_PARTNERS } from "@/data/partners";
+import { LEAD_SUBMITTED_EVENT, trackFunnel } from "@/lib/funnel";
 import { safeSessionStorage } from "@/lib/flow-storage";
 import {
   CONTACT_METHODS,
@@ -90,6 +91,7 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
         body: JSON.stringify(payload),
       });
       if (res.ok) {
+        trackFunnel(LEAD_SUBMITTED_EVENT);
         setDone(true);
         window.scrollTo({ top: 0, behavior: "auto" });
         return;

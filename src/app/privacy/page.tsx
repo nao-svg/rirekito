@@ -13,7 +13,7 @@ export default function PrivacyPage() {
         <header>
           <Link href="/" className="text-sm text-blue-600 hover:underline">← トップに戻る</Link>
           <h1 className="text-2xl font-bold text-gray-900 mt-3">プライバシーポリシー</h1>
-          <p className="text-xs text-gray-500 mt-1">最終更新日:2026年10月28日</p>
+          <p className="text-xs text-gray-500 mt-1">最終更新日:2026年12月23日</p>
         </header>
 
         <section className="space-y-3 text-sm text-gray-700 leading-relaxed">
@@ -154,7 +154,16 @@ export default function PrivacyPage() {
         <section className="space-y-2 text-sm text-gray-700 leading-relaxed">
           <h2 className="text-lg font-semibold text-gray-900">5. Cookie・アクセス解析</h2>
           <p>
-            本サービスでは、サービス改善のためアクセス解析ツールを利用する場合があります。取得データは匿名であり、個人を特定するものではありません。
+            本サービスでは、どの画面で利用をやめる方が多いかを調べ、サービスを改善するため、Vercel Inc.（米国の事業者）のアクセス解析ツール「Vercel Web Analytics」を利用しています。このツールは Cookie を使用しません。
+          </p>
+          <p>同社に送信される情報は次のとおりです:</p>
+          <ul className="list-disc list-inside space-y-1 pl-2">
+            <li>閲覧したページのURL（「?」以降を除く）、参照元、アクセス日時、おおよその地域、端末・OS・ブラウザの種類</li>
+            <li>どの画面まで進んだか、診断に何問答えたか、面談の申し込みやPDFのダウンロードをしたかどうか、流入元</li>
+          </ul>
+          <p>
+            氏名・電話番号・メールアドレス、履歴書・職務経歴書の内容、診断の回答内容と結果は、このツールには送信しません。
+            Vercel のプライバシーポリシーは <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">vercel.com/legal/privacy-policy</a> をご確認ください。
           </p>
         </section>
 

@@ -15,6 +15,7 @@ import { BasicInfo, DiagnosisResult } from "@/types";
 import type { CareerSheet } from "@/data/career";
 import { PARTNER_READY } from "@/data/partners";
 import { PDF_FONT_FAMILY } from "@/lib/pdf-fonts";
+import { PDF_DOWNLOADED_EVENT, trackFunnel } from "@/lib/funnel";
 import { safeSessionStorage } from "@/lib/flow-storage";
 import { CareerSheetDocument } from "@/components/CareerSheetPDF";
 
@@ -629,6 +630,7 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
     const url = target === "resume" ? resumeUrlRef.current : careerUrlRef.current;
     const filename = filenames[target];
     if (!url) return;
+    trackFunnel(PDF_DOWNLOADED_EVENT);
     if (isLineIAB) {
       // LINE IABはwindow.open(_blank)が封鎖されているため、現在タブでblobを開く
       window.location.href = url;
