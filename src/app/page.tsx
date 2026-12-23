@@ -23,6 +23,7 @@ import LeadForm from "@/components/steps/LeadForm";
 import { PARTNER_READY } from "@/data/partners";
 import CareerInput from "@/components/steps/CareerInput";
 import { EMPTY_JOB, type CareerSheet } from "@/data/career";
+import { answerEvents, SCREEN_EVENTS, trackFunnel } from "@/lib/funnel";
 import LogoMark from "@/components/LogoMark";
 
 const DEFAULT_BASIC_INFO: BasicInfo = {
@@ -92,6 +93,14 @@ export default function Home() {
     if (storage) saveFlow(storage, flow);
   }, [flow, hydrated]);
 
+  // どの画面・何問目まで進んだかを数える（回答の中身は送らない）
+  const answeredCount = flow.diagnosisAnswers.length + Object.keys(flow.experienceDraft).length;
+  useEffect(() => {
+    if (!hydrated) return;
+    trackFunnel(SCREEN_EVENTS[flow.screen]);
+    if (flow.screen === "diagnosis") answerEvents(answeredCount).forEach(trackFunnel);
+  }, [hydrated, flow.screen, answeredCount]);
+
   const goTo = (screen: Screen) => {
     setInputLostNotice(false);
     setFlow((f) => ({ ...f, screen }));
@@ -129,7 +138,7 @@ export default function Home() {
             </span>
             <p className="text-sm font-bold text-blue-600 mb-3">{SITE.brand}</p>
             <h1 className="text-3xl font-bold text-gray-900 mb-4 leading-snug">
-              フリーターだった私でも、営業マンになれる？
+              こんな経歴の自分でも、営業マンになれる？
             </h1>
             <p className="text-base text-gray-700 leading-relaxed">
               12問に答えるだけで、あなたの『営業マン適性』と強みがわかります。
