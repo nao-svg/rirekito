@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DiagnosisAnswer } from "@/types";
-import { QUESTIONS } from "@/data/questions";
-import { EXPERIENCE_QUESTIONS, isExperienceAnswers, type ExperienceAnswers } from "@/data/experience";
+import { isExperienceAnswers, type ExperienceAnswers } from "@/data/experience";
+import { DIAGNOSIS_STEPS, resumeIndex, selectedValue } from "@/lib/diagnosis-steps";
 
 interface Props {
   // 途中まで答えた内容（結果画面から戻ったとき・再読み込みしたときに復元する）
@@ -16,22 +16,15 @@ interface Props {
   onBack: () => void;
 }
 
-const VALID_QUESTION_IDS = new Set(QUESTIONS.map((q) => q.id));
+// 選んだ答えに色がついたのを見せてから、次の質問へ進む
+const ADVANCE_DELAY_MS = 250;
 
-function toRecord(list: DiagnosisAnswer[]): Record<number, string> {
-  const rec: Record<number, string> = {};
-  for (const a of list) {
-    const q = QUESTIONS.find((x) => x.id === a.questionId);
-    // 今の質問・選択肢に無い答えは捨てる（質問を変えたあとの古い保存データ対策）
-    if (q && q.options.some((o) => o.value === a.answer)) rec[a.questionId] = a.answer;
-  }
-  return rec;
-}
-
-function toList(rec: Record<number, string>): DiagnosisAnswer[] {
-  return Object.entries(rec)
-    .filter(([id]) => VALID_QUESTION_IDS.has(Number(id)))
-    .map(([id, answer]) => ({ questionId: Number(id), answer }));
+// 今の質問・選択肢にある答えだけを残す
+function validAnswers(list: DiagnosisAnswer[]): DiagnosisAnswer[] {
+  return DIAGNOSIS_STEPS.flatMap((s) => {
+    const answer = s.kind === "question" ? selectedValue(s, list, {}) : undefined;
+    return s.kind === "question" && answer ? [{ questionId: s.id, answer }] : [];
+  });
 }
 
 export default function Step2Diagnosis({
@@ -42,146 +35,131 @@ export default function Step2Diagnosis({
   onNext,
   onBack,
 }: Props) {
-  const [answers, setAnswers] = useState<Record<number, string>>(() => toRecord(initialAnswers));
-  const [expAnswers, setExpAnswers] = useState<Partial<ExperienceAnswers>>(() => ({ ...initialExperience }));
-  const [isNavigating, setIsNavigating] = useState(false);
+  const [answers, setAnswers] = useState(() => validAnswers(initialAnswers));
+  const [experience, setExperience] = useState(initialExperience);
+  const [index, setIndex] = useState(() => resumeIndex(initialAnswers, initialExperience));
+  const [advancing, setAdvancing] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
 
-  // 診断ページに遷移したら最上部にスクロール
+  const total = DIAGNOSIS_STEPS.length;
+  const step = DIAGNOSIS_STEPS[index];
+  const selected = selectedValue(step, answers, experience);
+  const isLast = index === total - 1;
+
+  // 質問が変わったら最上部に戻し、読み上げソフトにも新しい質問を伝える
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
-  }, []);
+    heading.current?.focus({ preventScroll: true });
+  }, [index]);
 
-  const setAnswer = (questionId: number, value: string) => {
-    const next = { ...answers, [questionId]: value };
-    setAnswers(next);
-    onAnswersChange(toList(next));
-  };
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
-  const setExperience = (key: keyof ExperienceAnswers, value: string) => {
-    const next = { ...expAnswers, [key]: value } as Partial<ExperienceAnswers>;
-    setExpAnswers(next);
-    onExperienceChange(next);
-  };
-
-  const total = QUESTIONS.length + EXPERIENCE_QUESTIONS.length;
-  const answeredCount = Object.keys(answers).length + Object.keys(expAnswers).length;
-  const allAnswered = answeredCount === total;
-
-  const handleNext = () => {
-    const result = toList(answers);
+  const advance = (a: DiagnosisAnswer[], e: Partial<ExperienceAnswers>) => {
+    if (!isLast) {
+      setIndex(index + 1);
+      return;
+    }
     // 経験の答えは採点には渡さない（結果画面の励ましの文にだけ使う）
-    if (isExperienceAnswers(expAnswers)) onNext(result, expAnswers);
+    const unanswered = resumeIndex(a, e);
+    if (selectedValue(DIAGNOSIS_STEPS[unanswered], a, e) !== undefined && isExperienceAnswers(e)) onNext(a, e);
+    else setIndex(unanswered);
+  };
+
+  const choose = (value: string) => {
+    // 続けて2回タップしても、次の質問に答えてしまわないようにする
+    if (advancing) return;
+    let nextAnswers = answers;
+    let nextExperience = experience;
+    if (step.kind === "question") {
+      nextAnswers = [...answers.filter((a) => a.questionId !== step.id), { questionId: step.id, answer: value }];
+      setAnswers(nextAnswers);
+      onAnswersChange(nextAnswers);
+    } else {
+      nextExperience = { ...experience, [step.key]: value };
+      setExperience(nextExperience);
+      onExperienceChange(nextExperience);
+    }
+    setAdvancing(true);
+    timer.current = setTimeout(() => {
+      setAdvancing(false);
+      advance(nextAnswers, nextExperience);
+    }, ADVANCE_DELAY_MS);
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-gray-800 mb-1">自己診断</h2>
-        <p className="text-sm text-gray-500">
-          直感で答えてください。全{total}問（{answeredCount}/{total}
-          問回答済み）
+        <p className="text-sm text-gray-600">
+          <span className="text-lg font-bold text-blue-600">{index + 1}</span> / {total}問
+          {index === 0 && <span className="ml-2">直感で選んでください</span>}
         </p>
-        <div className="mt-2 h-2 bg-gray-100 rounded-full overflow-hidden">
+        <div
+          role="progressbar"
+          aria-label="診断の進み具合"
+          aria-valuemin={1}
+          aria-valuemax={total}
+          aria-valuenow={index + 1}
+          className="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden"
+        >
           <div
             className="h-full bg-blue-500 transition-all duration-300"
-            style={{ width: `${(answeredCount / total) * 100}%` }}
+            style={{ width: `${((index + 1) / total) * 100}%` }}
           />
         </div>
       </div>
 
-      <div className="space-y-6">
-        {QUESTIONS.map((q, index) => (
-          <div
-            key={q.id}
-            className={`rounded-xl border p-5 transition-all ${
-              answers[q.id] ? "border-blue-200 bg-blue-50" : "border-gray-200 bg-white"
-            }`}
-          >
-            <p className="text-sm font-semibold text-gray-800 mb-3">
-              <span className="text-blue-500 mr-2">Q{index + 1}</span>
-              {q.text}
-            </p>
-            <div className="space-y-2">
-              {q.options.map((opt) => (
-                <label
-                  key={opt.value}
-                  className={`flex items-start gap-3 p-3 rounded-lg cursor-pointer border transition-all ${
-                    answers[q.id] === opt.value
-                      ? "border-blue-500 bg-white shadow-sm"
-                      : "border-transparent hover:border-gray-200 hover:bg-white"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`q${q.id}`}
-                    value={opt.value}
-                    checked={answers[q.id] === opt.value}
-                    onChange={() => setAnswer(q.id, opt.value)}
-                    className="mt-0.5 accent-blue-600 shrink-0"
-                  />
-                  <span className="text-sm text-gray-700">{opt.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        ))}
-
-        {EXPERIENCE_QUESTIONS.map((q, i) => (
-          <div
-            key={q.key}
-            className={`rounded-xl border p-5 transition-all ${
-              expAnswers[q.key] ? "border-blue-200 bg-blue-50" : "border-gray-200 bg-white"
-            }`}
-          >
-            <p className="text-sm font-semibold text-gray-800 mb-3">
-              <span className="text-blue-500 mr-2">Q{QUESTIONS.length + i + 1}</span>
-              {q.text}
-            </p>
-            <div className="space-y-2">
-              {q.options.map((opt) => (
-                <label
-                  key={opt}
-                  className={`flex items-start gap-3 p-3 rounded-lg cursor-pointer border transition-all ${
-                    expAnswers[q.key] === opt
-                      ? "border-blue-500 bg-white shadow-sm"
-                      : "border-transparent hover:border-gray-200 hover:bg-white"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`exp-${q.key}`}
-                    value={opt}
-                    checked={expAnswers[q.key] === opt}
-                    onChange={() => setExperience(q.key, opt)}
-                    className="mt-0.5 accent-blue-600 shrink-0"
-                  />
-                  <span className="text-sm text-gray-700">{opt}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        ))}
+      <div key={index} className="space-y-5">
+        <h2
+          ref={heading}
+          tabIndex={-1}
+          className="text-xl font-bold text-gray-900 leading-relaxed min-h-16 text-balance [word-break:auto-phrase] focus:outline-none"
+        >
+          {step.text}
+        </h2>
+        <div className="space-y-3">
+          {step.options.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={selected === opt.value}
+              onClick={() => choose(opt.value)}
+              className={`w-full min-h-16 rounded-xl border-2 px-4 py-3 text-left text-base text-gray-800 text-balance [word-break:auto-phrase] transition ${
+                selected === opt.value
+                  ? "border-blue-600 bg-blue-50 font-bold"
+                  : "border-gray-200 bg-white hover:border-blue-300"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="flex gap-3">
         <button
-          onClick={onBack}
+          type="button"
+          onClick={() => (index === 0 ? onBack() : setIndex(index - 1))}
+          disabled={advancing}
           className="flex-1 border border-gray-300 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-50 transition"
         >
           ← 戻る
         </button>
-        <button
-          onClick={() => { setIsNavigating(true); handleNext(); }}
-          disabled={!allAnswered || isNavigating}
-          className="flex-[2] bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          {isNavigating ? (
-            <>
-              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              処理中...
-            </>
-          ) : "結果を見る →"}
-        </button>
+        {/* 戻ってきたとき、答えを変えずに進むためのボタン */}
+        {selected !== undefined && !advancing && (
+          <button
+            type="button"
+            onClick={() => advance(answers, experience)}
+            className="flex-1 bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition"
+          >
+            {isLast ? "結果を見る →" : "次へ →"}
+          </button>
+        )}
       </div>
     </div>
   );

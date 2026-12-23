@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { leadSchema, buildLeadEmail, sendLeadNotification, leadConsentText, partnersMatch } from "@/lib/lead";
+import { leadSchema, buildLeadEmail, sendLeadNotification, leadConsentText, partnersMatch, CONTACT_TIMES, contactDeadline } from "@/lib/lead";
 const valid = {
   displayName: "なお", phone: "09012345678", contactMethod: "line", contactTime: "平日 夜（18時以降）",
   currentJob: "飲食店アルバイト", desiredJob: "営業職", consent: true, diagnosisType: "コツコツ信頼型",
@@ -61,5 +61,13 @@ describe("partnersMatch", () => {
     expect(partnersMatch(["B", "A"], ["A", "B"])).toBe(false);
     expect(partnersMatch(["A", "B", "C"], ["A", "B"])).toBe(false);
     expect(partnersMatch(["A"], ["A", "B"])).toBe(false);
+  });
+});
+
+describe("contactDeadline", () => {
+  it("「土日祝」を選んだ人だけ次の土日祝、ほかは1営業日以内", () => {
+    for (const t of CONTACT_TIMES) {
+      expect(contactDeadline(t)).toBe(t === "土日祝" ? "次の土日祝" : "1営業日以内");
+    }
   });
 });

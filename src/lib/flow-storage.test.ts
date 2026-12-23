@@ -20,7 +20,7 @@ function memStorage(init: Record<string, string> = {}) {
 const allAnswers = QUESTIONS.map((q) => ({ questionId: q.id, answer: "A" }));
 
 const sample: FlowState = {
-  screen: "exit",
+  screen: "result",
   diagnosisAnswers: allAnswers,
   experience: { service: "1年以上", target: "あった" },
   experienceDraft: { service: "1年以上", target: "あった" },
@@ -42,8 +42,10 @@ describe("flow-storage", () => {
     expect(loadFlow(memStorage({ [FLOW_STORAGE_KEY]: "{" }))).toEqual(INITIAL_FLOW);
     expect(loadFlow(memStorage({ [FLOW_STORAGE_KEY]: JSON.stringify({ ...sample, screen: "x" }) }))).toEqual(INITIAL_FLOW);
   });
-  it("廃止した自己PRづくりの画面で止まっていたら、次の選択画面から再開する", () => {
-    expect(loadFlow(memStorage({ [FLOW_STORAGE_KEY]: JSON.stringify({ ...sample, screen: "pr" }) })).screen).toBe("exit");
+  it("廃止した画面（自己PRづくり・仕上げ方の選択）で止まっていたら、結果画面から再開する", () => {
+    for (const screen of ["pr", "exit"]) {
+      expect(loadFlow(memStorage({ [FLOW_STORAGE_KEY]: JSON.stringify({ ...sample, screen }) })).screen).toBe("result");
+    }
   });
   it("保存できない環境でも例外を出さない", () => {
     expect(() => saveFlow({ setItem: () => { throw new Error("quota"); } }, sample)).not.toThrow();

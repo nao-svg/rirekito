@@ -10,7 +10,7 @@ export const SCREEN_EVENTS: Record<Screen, string> = {
   landing: "01 トップを見た",
   diagnosis: "02 診断を始めた",
   result: "04 結果を見た",
-  exit: "05 仕上げ方の選択を見た",
+  // 05 は廃止した「仕上げ方の選択」画面の番号なので、使い回さない
   lead: "A1 相談フォームを見た",
   basic: "B1 基本情報の入力を見た",
   career: "B2 職務経歴の入力を見た",

@@ -18,7 +18,6 @@ import Step1BasicInfo from "@/components/steps/Step1BasicInfo";
 import Step2Diagnosis from "@/components/steps/Step2Diagnosis";
 import Step3Result from "@/components/steps/Step3Result";
 import Step4Resume from "@/components/steps/Step4Resume";
-import ExitChoice from "@/components/steps/ExitChoice";
 import LeadForm from "@/components/steps/LeadForm";
 import { PARTNER_READY } from "@/data/partners";
 import CareerInput from "@/components/steps/CareerInput";
@@ -48,7 +47,6 @@ const STEP_LABELS = ["診断", "結果", "仕上げ"];
 const SCREEN_STEP: Partial<Record<Screen, number>> = {
   diagnosis: 1,
   result: 2,
-  exit: 3,
   lead: 3,
   basic: 3,
   career: 3,
@@ -59,7 +57,7 @@ export default function Home() {
   const [flow, setFlow] = useState<FlowState>(INITIAL_FLOW);
   const [hydrated, setHydrated] = useState(false);
   // 申し込みフォームの「戻る」の行き先（ダウンロード画面から相談に来た人はそこへ戻す）
-  const [leadBackTo, setLeadBackTo] = useState<Screen>("exit");
+  const [leadBackTo, setLeadBackTo] = useState<Screen>("result");
   // 連絡先・基本情報は保存しない（再読み込みで消える）
   const [basicInfo, setBasicInfo] = useState<BasicInfo>(DEFAULT_BASIC_INFO);
   // 職務経歴書も保存しない（基本情報と同じ扱い）
@@ -224,7 +222,11 @@ export default function Home() {
           <Step3Result
             answers={flow.diagnosisAnswers}
             experience={flow.experience}
-            onNext={() => goTo("exit")}
+            onConsult={() => {
+              setLeadBackTo("result");
+              goTo("lead");
+            }}
+            onSelf={() => goTo("basic")}
             onBack={() => goTo("diagnosis")}
           />
         )}
@@ -242,6 +244,7 @@ export default function Home() {
             onChange={setBasicInfo}
             nextLabel="次へ：職務経歴書へ →"
             onNext={() => goTo("career")}
+            onBack={() => goTo("result")}
           />
         )}
         {screen === "career" && (
@@ -264,16 +267,6 @@ export default function Home() {
               setLeadBackTo("download");
               goTo("lead");
             }}
-          />
-        )}
-        {screen === "exit" && (
-          <ExitChoice
-            onChooseLead={() => {
-              setLeadBackTo("exit");
-              goTo("lead");
-            }}
-            onChooseSelf={() => goTo("basic")}
-            onBack={() => goTo("result")}
           />
         )}
         {screen === "lead" && diagnosisResult && PARTNER_READY && (

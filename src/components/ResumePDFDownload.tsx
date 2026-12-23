@@ -757,9 +757,16 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
       {/* 同意モーダル */}
       {modalState === "showing" && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 space-y-5">
+          {/* 小さいスマホでも切れないよう、中身だけをスクロールさせ、ボタンは常に下に見せる */}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="consent-title"
+            className="bg-white rounded-2xl w-full max-w-md max-h-full flex flex-col overflow-hidden"
+          >
+            <div className="min-h-0 overflow-y-auto overscroll-contain p-6 space-y-5">
             <div>
-              <h3 className="text-lg font-bold text-gray-900">PDFをダウンロードする前に</h3>
+              <h3 id="consent-title" className="text-lg font-bold text-gray-900">PDFをダウンロードする前に</h3>
               <p className="text-sm text-gray-500 mt-1">
                 ご入力の情報（{[basicInfo.phone, basicInfo.email].filter(Boolean).join(" / ")}）を登録します。
               </p>
@@ -875,9 +882,11 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
                 </span>
               </label>
             </div>
+            </div>
 
+            <div className="shrink-0 border-t border-gray-200 px-6 py-4 space-y-3">
             {modalError && (
-              <p className="text-xs text-red-600">{modalError}</p>
+              <p role="alert" className="text-sm text-red-600">{modalError}</p>
             )}
 
             <div className="flex gap-3">
@@ -899,6 +908,7 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
                   </>
                 ) : "同意してダウンロード"}
               </button>
+            </div>
             </div>
           </div>
         </div>

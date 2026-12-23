@@ -10,6 +10,7 @@ import {
   CONTACT_METHODS,
   CONTACT_METHOD_LABELS,
   CONTACT_TIMES,
+  contactDeadline,
   leadConsentText,
   leadSchema,
 } from "@/lib/lead";
@@ -106,27 +107,50 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
   };
 
   if (done) {
+    const byLine = contactMethod === "line";
+    const deadline = contactDeadline(contactTime);
+    // LINE は本人が友だち追加しないと届かないので、最初の手順として案内する
+    const needsLineAdd = byLine && !!lineUrl;
+    const contactStep = needsLineAdd
+      ? `担当者から${deadline}にLINEでご連絡します。`
+      : byLine
+        ? `担当者から${deadline}にお電話（またはSMS）で、LINEのご案内をします。`
+        : `担当者から${deadline}にお電話します。`;
+
     return (
-      <div className="space-y-6 text-center py-8">
-        <h2 className="text-xl font-bold text-gray-900">申し込みを受け付けました</h2>
-        <p className="text-sm text-gray-700 leading-relaxed">
-          {partnerNamesLabel} の担当者から、ご希望の方法でご連絡します。
-        </p>
-        {contactMethod === "line" &&
-          (lineUrl ? (
-            <a
-              href={lineUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block w-full bg-green-500 text-white py-4 rounded-2xl font-bold text-lg hover:bg-green-600 transition shadow-md"
-            >
-              LINEで友だち追加する
-            </a>
-          ) : (
-            <p className="text-sm text-gray-700 leading-relaxed">
-              担当者からまずお電話（またはSMS）で、LINE のご案内をします。
-            </p>
-          ))}
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-xl font-bold text-gray-900">申し込みを受け付けました</h2>
+          <p className="mt-2 text-sm text-gray-700 leading-relaxed">
+            {partnerNamesLabel} の担当者から、
+            <strong className="font-bold text-gray-900">{deadline}</strong>
+            にご連絡します。
+          </p>
+        </div>
+
+        <section className="rounded-2xl border border-gray-200 bg-white p-5">
+          <h3 className="text-base font-bold text-gray-900">これからの流れ</h3>
+          <ol className="mt-3 list-decimal space-y-4 pl-5 text-sm text-gray-800 leading-relaxed">
+            {needsLineAdd && (
+              <li>
+                下のボタンから、LINEで友だち追加してください。追加がないと、LINEでご連絡できません。
+                <a
+                  href={lineUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 -ml-5 block rounded-xl bg-green-700 py-3 text-center text-base font-bold text-white transition hover:bg-green-800"
+                >
+                  LINEで友だち追加する
+                </a>
+              </li>
+            )}
+            <li>
+              {contactStep}
+              <span className="block text-gray-600">ご希望の時間帯：{contactTime}</span>
+            </li>
+            <li>今のお仕事や希望を聞きながら、書類の仕上げと求人探しを無料でお手伝いします。</li>
+          </ol>
+        </section>
       </div>
     );
   }
@@ -141,7 +165,7 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-gray-900">プロと一緒に仕上げる</h2>
+        <h2 className="text-xl font-bold text-gray-900">プロに無料で相談する</h2>
         <p className="text-sm text-gray-600 mt-2 leading-relaxed">
           営業職専門のキャリアアドバイザーが、書類の仕上げと求人探しを無料でお手伝いします。
         </p>
