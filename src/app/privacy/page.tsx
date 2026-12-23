@@ -158,7 +158,7 @@ export default function PrivacyPage() {
           </p>
           <p>同社に送信される情報は次のとおりです:</p>
           <ul className="list-disc list-inside space-y-1 pl-2">
-            <li>閲覧したページのURL、参照元、アクセス日時、おおよその地域、端末・OS・ブラウザの種類</li>
+            <li>閲覧したページのURL（「?」以降を除く）、参照元、アクセス日時、おおよその地域、端末・OS・ブラウザの種類</li>
             <li>どの画面まで進んだか、診断に何問答えたか、面談の申し込みやPDFのダウンロードをしたかどうか、流入元</li>
           </ul>
           <p>

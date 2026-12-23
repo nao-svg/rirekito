@@ -1,4 +1,5 @@
 import { track } from "@vercel/analytics";
+import type { BeforeSendEvent } from "@vercel/analytics/next";
 import type { Screen } from "@/types";
 import { safeSessionStorage } from "@/lib/flow-storage";
 
@@ -26,10 +27,16 @@ export function answerEvents(answeredCount: number): string[] {
   );
 }
 
-// ref は URL から誰でも書けるので、決まった文字だけ通す（メールアドレスなどを送らないため）
+// 解析に送る URL から、? と # 以降を取り除く
+export function stripUrl(url: string): string {
+  return url.split(/[?#]/)[0];
+}
+export const redactEvent = (event: BeforeSendEvent): BeforeSendEvent => ({ ...event, url: stripUrl(event.url) });
+
+// ref は URL から誰でも書けるので、決まった文字だけ通す（メールアドレスや電話番号を送らないため、英字を必須にする）
 export function safeRef(ref: string | null): string {
   if (!ref) return "なし";
-  return /^[A-Za-z0-9_-]{1,40}$/.test(ref) ? ref : "その他";
+  return /^(?=.*[A-Za-z])[A-Za-z0-9_-]{1,40}$/.test(ref) ? ref : "その他";
 }
 
 type Store = Pick<Storage, "getItem" | "setItem">;
@@ -60,6 +67,8 @@ export const trackFunnel = createFunnel(safeSessionStorage, (name, data) => {
     window.va = (...params) => {
       (window.vaq ??= []).push(params);
     };
+    // 順番待ちは先頭から処理されるので、URL を短くする設定を必ず記録より先に入れる
+    window.va("beforeSend", redactEvent);
   }
   track(name, data);
 });

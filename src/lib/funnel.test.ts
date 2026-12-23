@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { answerEvents, createFunnel, safeRef, SCREEN_EVENTS, LEAD_SUBMITTED_EVENT, PDF_DOWNLOADED_EVENT } from "@/lib/funnel";
+import { answerEvents, createFunnel, safeRef, stripUrl, SCREEN_EVENTS, LEAD_SUBMITTED_EVENT, PDF_DOWNLOADED_EVENT } from "@/lib/funnel";
 import { SCREENS } from "@/types";
 import { QUESTIONS } from "@/data/questions";
 import { EXPERIENCE_QUESTIONS } from "@/data/experience";
@@ -40,6 +40,12 @@ describe("記録の中身", () => {
     expect(safeRef("insta_01")).toBe("insta_01");
     expect(safeRef(null)).toBe("なし");
     expect(safeRef("taro@example.com")).toBe("その他");
+    expect(safeRef("09012345678")).toBe("その他");
+    expect(safeRef("090-1234-5678")).toBe("その他");
+  });
+  it("URL の ? と # 以降は送らない", () => {
+    expect(stripUrl("https://a.jp/terms?email=x@y.jp#z")).toBe("https://a.jp/terms");
+    expect(stripUrl("https://a.jp/#z")).toBe("https://a.jp/");
   });
   it("名前は重ならない", () => {
     const names = [...SCREENS.map((s) => SCREEN_EVENTS[s]), LEAD_SUBMITTED_EVENT, PDF_DOWNLOADED_EVENT];
