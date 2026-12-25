@@ -1,6 +1,9 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
+// Upstash の返事を待つ上限。これを過ぎたらインメモリに切り替える
+const UPSTASH_TIMEOUT_MS = 1500;
+
 // Upstash Redis が未設定の場合（ローカル開発等）はインメモリフォールバック
 function createLimiters() {
   // 手動設定の名前に加え、Vercel Marketplace 連携（プレフィックス UPSTASH_REDIS）が作る名前も読む
@@ -11,7 +14,13 @@ function createLimiters() {
     return null;
   }
 
-  const redis = new Redis({ url, token });
+  // 既定では、つながらないときに5回やり直して約4秒待つ。申し込みの送信を待たせないため、やり直しを抑える
+  const redis = new Redis({
+    url,
+    token,
+    retry: false,
+    signal: () => AbortSignal.timeout(UPSTASH_TIMEOUT_MS),
+  });
 
   return {
     minute: new Ratelimit({
@@ -32,7 +41,7 @@ function createLimiters() {
   };
 }
 
-// インメモリフォールバック（ローカル開発用・Vercelでは使われない）
+// インメモリフォールバック（ローカル開発と、Upstash につながらないときに使う）
 type Window = { count: number; resetAt: number };
 const memStore = {
   minute: new Map<string, Window>(),
