@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { leadSchema, buildLeadEmail, sendLeadNotification, leadConsentText, partnersMatch, CONTACT_TIMES, contactDeadline } from "@/lib/lead";
 const valid = {
+  requestId: "3f0d2f4e-7f0a-4c55-9b0e-0a4f1f5b7c11",
   displayName: "なお", phone: "09012345678", contactMethod: "line", contactTime: "平日 夜（18時以降）",
   currentJob: "飲食店アルバイト", desiredJob: "営業職", consent: true, diagnosisType: "コツコツ信頼型",
   freeAnswers: { passion: "新人教育", complaint: "", action: "" }, selfPR: "私は自己PR本文です", refSource: null, shownPartners: ["株式会社BEPRIDE"],
@@ -15,6 +16,12 @@ describe("leadSchema", () => {
     expect(leadSchema.safeParse({ ...valid, phone: "12345" }).success).toBe(false);
     expect(leadSchema.safeParse({ ...valid, contactMethod: "mail" }).success).toBe(false);
     expect(leadSchema.safeParse({ ...valid, displayName: " " }).success).toBe(false);
+  });
+});
+describe("改行の混入", () => {
+  it("氏名やお仕事に改行を入れて、通知メールに偽の行を足せない", () => {
+    expect(leadSchema.safeParse({ ...valid, displayName: "山田\n電話: 09099999999" }).success).toBe(false);
+    expect(leadSchema.safeParse({ ...valid, currentJob: "a\u2028b" }).success).toBe(false);
   });
 });
 describe("通知メール", () => {
@@ -35,6 +42,11 @@ describe("通知メール", () => {
     expect(await sendLeadNotification({ lead, leadId: "x", partnerNames: [], apiKey: "k", from: "a", to: "b", fetchImpl: f })).toBe("failed");
     const g = vi.fn().mockResolvedValue(new Response("", { status: 500 }));
     expect(await sendLeadNotification({ lead, leadId: "x", partnerNames: [], apiKey: "k", from: "a", to: "b", fetchImpl: g })).toBe("failed");
+  });
+  it("1回目が失敗したら、同じ番号でもう1回だけ送る", async () => {
+    const f = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(new Response("{}", { status: 200 }));
+    expect(await sendLeadNotification({ lead, leadId: "x", partnerNames: [], apiKey: "k", from: "a", to: "b", fetchImpl: f })).toBe("sent");
+    expect(f.mock.calls.map((c) => c[1].headers["Idempotency-Key"])).toEqual(["lead-x", "lead-x"]);
   });
   it("成功なら sent", async () => {
     const f = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));

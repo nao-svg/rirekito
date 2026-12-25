@@ -348,7 +348,7 @@ export default function CareerInput({ value, onChange, onNext, onBack }: CareerI
         <div>
           <p className="text-sm font-bold text-gray-800">職務要約（任意）</p>
           <p className="text-xs text-gray-500 mt-0.5">
-            上の内容から、AIが3〜4行のまとめを作ります。あとから自由に直せます。
+            上の内容から、AIが3〜4行のまとめを作ります。あとから自由に直せます。上の内容は外部のAI（Anthropic社）に送られるので、人の名前や電話番号は書かないでください。
           </p>
         </div>
         <button

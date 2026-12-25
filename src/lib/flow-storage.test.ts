@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { afterEach, vi } from "vitest";
 import {
+  clearFlow,
   FLOW_STORAGE_KEY,
   INITIAL_FLOW,
   loadFlow,
@@ -121,5 +122,13 @@ describe("safeSessionStorage", () => {
     const s = safeSessionStorage()!;
     s.setItem("ref_source", "ig");
     expect(s.getItem("ref_source")).toBe("ig");
+  });
+});
+
+describe("clearFlow", () => {
+  it("申し込み後は、次に使う人へ自己PRや流入元を残さない", () => {
+    const m = new Map([[FLOW_STORAGE_KEY, "{}"], ["ref_source", "ig"], ["other", "1"]]);
+    clearFlow({ removeItem: (k) => void m.delete(k) });
+    expect([...m.keys()]).toEqual(["other"]);
   });
 });

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { readJson, rejectBot } from "@/lib/api-guard";
 import { jsonError, rateLimitedResponse } from "@/lib/ai";
 import { ACTIVE_PARTNERS, PARTNER_READY } from "@/data/partners";
 import { SITE } from "@/data/site";
@@ -10,15 +11,14 @@ export async function POST(req: NextRequest) {
   const rl = await rateLimit(getClientIp(req), "lead");
   if (!rl.ok) return rateLimitedResponse(rl);
 
+  const bot = await rejectBot();
+  if (bot) return bot;
+
   if (!PARTNER_READY) return jsonError(403, "現在お申し込みを受け付けていません");
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return jsonError(400, "入力内容を確認してください");
-  }
-  const parsed = leadSchema.safeParse(body);
+  const json = await readJson(req, 32_000);
+  if (!json.ok) return json.response;
+  const parsed = leadSchema.safeParse(json.body);
   if (!parsed.success) return jsonError(400, "入力内容を確認してください");
   const lead = parsed.data;
 
@@ -27,9 +27,10 @@ export async function POST(req: NextRequest) {
   if (!partnersMatch(lead.shownPartners, partnerNames)) {
     return jsonError(409, "提携先の情報が更新されました。ページを再読み込みしてからお申し込みください。");
   }
-  const { data, error } = await supabaseAdmin
+  const { error } = await supabaseAdmin
     .from("sales_leads")
     .insert({
+      id: lead.requestId,
       display_name: lead.displayName,
       phone: lead.phone,
       contact_method: lead.contactMethod,
@@ -42,19 +43,20 @@ export async function POST(req: NextRequest) {
       consent_text: leadConsentText(partnerNames),
       partners_at_consent: partnerNames,
       ref_source: lead.refSource,
-    })
-    .select("id")
-    .single();
+    });
 
-  if (error || !data) {
-    console.error("leads insert error:", error?.message);
+  // 23505（同じ番号の行がもうある）は、通信が切れて送り直した人。保存済みなので先へ進む。
+  // 通知も同じ番号なら Resend 側で1通にまとまる
+  if (error && error.code !== "23505") {
+    // message や details には入力内容が入りうるので、コードだけ残す
+    console.error("leads insert error:", error.code);
     return jsonError(500, "保存に失敗しました。時間をおいて再度お試しください。");
   }
 
   // 通知メールの成否にかかわらず、申し込みは受け付け済み（DB に保存できている）
   await sendLeadNotification({
     lead,
-    leadId: data.id,
+    leadId: lead.requestId,
     partnerNames,
     apiKey: process.env.RESEND_API_KEY,
     from: process.env.LEAD_NOTIFY_FROM ?? "リレキト <onboarding@resend.dev>",

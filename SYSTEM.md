@@ -11,7 +11,7 @@
 | サービス名 | リレキト |
 | 本番URL | https://rirekito.vercel.app |
 | リポジトリ | https://github.com/nao-svg/rirekito |
-| 運営者 | 土元 直（nao.t19970205@gmail.com） |
+| 運営者 | 株式会社kanata |
 | コンセプト | 営業職転職希望者向け、スマホ完結の履歴書作成ツール「リレキト for 営業職」 |
 
 ### ビジネスモデル
@@ -130,7 +130,7 @@ CREATE TABLE users (
 CREATE TABLE resumes (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id        UUID REFERENCES users(id) ON DELETE CASCADE,
-  data           JSONB NOT NULL,     -- BasicInfo 全項目（写真除く）
+  data           JSONB NOT NULL,     -- BasicInfo 全項目（証明写真を含む）・自己PR・職務経歴書・consentRecord（同意の記録）
   diagnosis_type TEXT,               -- StaffType
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );

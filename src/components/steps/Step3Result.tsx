@@ -58,16 +58,16 @@ export default function Step3Result({ answers, experience, onConsult, onSelf, on
         {/* タイプカード */}
         <div
           className="rounded-2xl p-6 text-white shadow-lg"
-          style={{ background: `linear-gradient(135deg, ${typeDef.color}, ${typeDef.color}cc)` }}
+          style={{ background: `linear-gradient(135deg, ${typeDef.color}, color-mix(in srgb, ${typeDef.color} 85%, black))` }}
         >
-          <p className="text-sm font-medium opacity-80 mb-1">あなたのタイプ</p>
+          <p className="text-sm font-medium mb-1">あなたのタイプ</p>
           <h3 className="text-3xl font-bold mb-2">{result.type}</h3>
-          <p className="text-sm opacity-90">{typeDef.tagline}</p>
+          <p className="text-sm">{typeDef.tagline}</p>
           <div className="flex flex-wrap gap-2 mt-4">
             {typeDef.traits.map((t) => (
               <span
                 key={t}
-                className="bg-white/20 text-white text-xs px-3 py-1 rounded-full"
+                className="bg-black/20 text-white text-xs px-3 py-1 rounded-full"
               >
                 {t}
               </span>

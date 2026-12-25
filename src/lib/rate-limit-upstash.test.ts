@@ -1,53 +1,30 @@
-// Upstash につながらない・返事が遅いときに、利用者を待たせないことを確かめる
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { rateLimit } from "@/lib/rate-limit";
+import { expect, it, vi } from "vitest";
 
-let server: Server;
+const limit = vi.hoisted(() => vi.fn());
+vi.mock("@upstash/redis", () => ({ Redis: class {} }));
+vi.mock("@upstash/ratelimit", () => ({
+  Ratelimit: class { static slidingWindow() {} limit = limit; },
+}));
 
-function listen(onRequest: () => void): Promise<number> {
-  // 返事をしないサーバー（つながるが、いつまでも応答しない状態）
-  server = createServer(onRequest);
-  return new Promise((resolve) =>
-    server.listen(0, "127.0.0.1", () => resolve((server.address() as AddressInfo).port)),
-  );
-}
-
-beforeEach(() => {
+it("Upstash の応答が遅くて「許可」が返っても、制限なしにしない", async () => {
+  vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://x.test");
   vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "dummy");
   vi.spyOn(console, "error").mockImplementation(() => {});
+  const { rateLimit } = await import("@/lib/rate-limit");
+  limit.mockResolvedValue({ success: true, reset: 0, reason: "timeout" });
+  const results = await Promise.all(Array.from({ length: 30 }, () => rateLimit("9.9.9.9", "lead")));
+  expect(results.filter((r) => r.ok)).toHaveLength(5);
+  limit.mockResolvedValue({ success: true, reset: 0 });
+  expect((await rateLimit("9.9.9.9", "lead")).ok).toBe(true);
 });
 
-afterEach(() => {
-  server.closeAllConnections();
-  server.close();
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
-});
-
-describe("Upstash の障害時", () => {
-  it("接続できないときは、1秒以内に予備の数え方へ切り替える", async () => {
-    const port = await listen(() => {});
-    // 使われていない番号にするため、いったん開いた番号を閉じてから使う
-    await new Promise((r) => server.close(r));
-    vi.stubEnv("UPSTASH_REDIS_REST_URL", `http://127.0.0.1:${port}`);
-
-    const start = Date.now();
-    const result = await rateLimit("2.2.2.2", "lead");
-
-    expect(result.ok).toBe(true);
-    expect(Date.now() - start).toBeLessThan(1000);
-  });
-
-  it("返事が来ないときも、2秒以内に予備の数え方へ切り替え、回数制限は効かせる", async () => {
-    const port = await listen(() => {});
-    vi.stubEnv("UPSTASH_REDIS_REST_URL", `http://127.0.0.1:${port}`);
-
-    const start = Date.now();
-    const results = await Promise.all(Array.from({ length: 6 }, () => rateLimit("3.3.3.3", "lead")));
-
-    expect(Date.now() - start).toBeLessThan(2000);
-    expect(results.filter((r) => r.ok)).toHaveLength(5);
-  }, 10_000);
+it("一部だけ応答が遅いとき、ほかの制限が上限超えなら断る", async () => {
+  vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://x.test");
+  vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "dummy");
+  const { rateLimit } = await import("@/lib/rate-limit");
+  limit
+    .mockResolvedValueOnce({ success: true, reset: 0, reason: "timeout" })
+    .mockResolvedValueOnce({ success: true, reset: 0 })
+    .mockResolvedValueOnce({ success: false, reset: Date.now() + 1000 });
+  expect(await rateLimit("8.8.8.8", "lead")).toMatchObject({ ok: false, reason: "day" });
 });

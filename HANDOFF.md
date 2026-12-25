@@ -60,7 +60,9 @@
 3. 送客先は `src/data/partners.ts` の `PARTNERS` で管理し、`/partners`（提携先一覧）・同意文・プライバシーポリシー・結果画面の「プロに無料で相談する」ボタン（面談申し込みフォーム）に反映される。提携中の会社が0社のときは同意チェックボックスと出口Aのボタンが非表示になる（`PARTNER_READY`）。結果画面には相談ボタンだけを置き、提携先の会社名は出さない（会社名は申し込みフォームで伝える）。
 4. ある提携先に送ってよいのは、`users.created_at` がその提携先の `startDate` 以降のユーザーのみ（同意時点の一覧に載っていなかった会社には送らない）。
 5. 提携先を追加するときは `PARTNERS` に1行足し、`startDate` を本番公開日にする。提携をやめるときは行を消さず `endDate` を入れる（過去の同意内容を説明できるようにするため）。
-6. 提携先に情報を渡したら、提供日・提供先・本人・提供項目を記録して保管する（個人情報保護法の第三者提供記録）。
+6. PDFダウンロードの人（`users`）を渡すときは、`resumes.data->'consentRecord'->>'partnerConsentText'` に入っている文面の範囲だけを渡す。2026-12-25 より前の行には文面の記録が無く、2026-10-28 に文面を広げている（職務経歴書・自己PRを追加）ため、記録の無い行は渡す前に確認する。`resumes` の行が無い `users` は途中で失敗した登録なので渡さない
+7. 同じ人の行が複数あるときは、いちばん新しい行の同意に従う（あとから同意を外した人を渡さない）
+8. 提携先に情報を渡したら、提供日・提供先・本人・提供項目を記録して保管する（個人情報保護法の第三者提供記録）。
 
 ---
 
@@ -86,7 +88,7 @@ users:
 resumes:
   id             UUID PRIMARY KEY
   user_id        UUID REFERENCES users(id)
-  data           JSONB  -- BasicInfo 全項目（証明写真を含む）
+  data           JSONB  -- BasicInfo 全項目（証明写真を含む）、自己PR、職務経歴書、consentRecord（同意した文面・提携先名・規約の版）
   diagnosis_type TEXT
   created_at     TIMESTAMPTZ
 ```
@@ -113,7 +115,7 @@ resumes:
 
 - [ ] `supabase/migrations/20261028_create_sales_leads.sql` を Supabase の SQL エディタで実行する
 - [ ] `RESEND_API_KEY` を Vercel と `.env.local` に設定する
-- [ ] 当面はドメイン認証をせず、`LEAD_NOTIFY_TO=nao@kanata.careers`（Resend の登録アドレス）を設定して通知を受け取る。info@ に届けたくなったら、kanata.careers を Resend で認証してから下の `LEAD_NOTIFY_FROM` を設定し、`LEAD_NOTIFY_TO` を消す
+- [ ] 当面はドメイン認証をせず、`LEAD_NOTIFY_TO` に Resend の登録アドレスを設定して通知を受け取る。info@ に届けたくなったら、kanata.careers を Resend で認証してから下の `LEAD_NOTIFY_FROM` を設定し、`LEAD_NOTIFY_TO` を消す
 - [ ] （任意）`LEAD_NOTIFY_FROM` を、Resend で認証（verify）済みのドメインのアドレスに設定する。未設定だと既定の `onboarding@resend.dev` になり、これは Resend アカウントの持ち主にしか届かないため、info@kanata.careers への通知が届かない可能性がある（申し込み自体は DB に保存される）
 - [ ] プライバシーポリシーの最終更新日（`src/app/privacy/page.tsx`）を実際の本番公開日に直す（現在は作業日の 2026年10月28日）
 - [ ] 面談申し込みのリクエストには `shownPartners`（同意画面に出した提携先名）が必須。サーバーは今の提携先と違うと 409 を返す（提携先を変えたときは画面の再読み込みが必要）
@@ -148,9 +150,14 @@ resumes:
 ### セキュリティ
 - HTTPセキュリティヘッダー（HSTS、X-Frame-Options など）
 - AIプロンプトインジェクション対策（入力の無害化・長さ制限・ホワイトリスト検証）
+- 受付の共通チェック（`src/lib/api-guard.ts`）：本文の大きさの上限、他サイトからの送信の拒否、Vercel BotID によるロボット判定。API を足したら `src/instrumentation-client.ts` の一覧にも足す
+- `/api/register` と `/api/leads` は `requestId` を行の id にして保存する（送り直しても二重にならない）
+- サーバーの処理は東京（`vercel.json` の `hnd1`）で動かす。変えるときはプライバシーポリシー4章も直す
+- 削除の依頼が来たら、`users`・`resumes`・`sales_leads`・通知メール（受信箱と Resend）・提携先に渡した分をすべて確認する
+- 通知メールは届かないことがある。1日1回、`sales_leads` で `provided_at` が空の行を確認する
 - レート制限（5/分・10/時・20/日、IP単位、Upstash Redis）
 - robots.txt（`/api/` と AIクローラーを除外）
-- 依存部品の既知の脆弱性：本番分は 0 件（2026-10-22 時点。`npm audit --omit=dev`）
+- 依存部品の既知の脆弱性：0 件（2026-12-25 時点。開発用も含む。`npm audit --omit=dev`）
 
 ### Phase 1（2026-05-08〜10）で入れたもの
 - Supabase 連携（users・resumes テーブル、RLS、service_role 権限）

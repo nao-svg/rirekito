@@ -12,7 +12,7 @@ export default function TermsPage() {
         <header>
           <Link href="/" className="text-sm text-blue-600 hover:underline">← トップに戻る</Link>
           <h1 className="text-2xl font-bold text-gray-900 mt-3">利用規約</h1>
-          <p className="text-xs text-gray-500 mt-1">最終更新日：2026年10月28日</p>
+          <p className="text-xs text-gray-500 mt-1">最終更新日：2026年12月25日</p>
         </header>
 
         <section className="space-y-3 text-sm text-gray-700 leading-relaxed">
@@ -31,7 +31,10 @@ export default function TermsPage() {
         <section className="space-y-2 text-sm text-gray-700 leading-relaxed">
           <h2 className="text-lg font-semibold text-gray-900">第2条（利用登録）</h2>
           <p>
-            本サービスは会員登録なしで利用を開始できます。ただし、履歴書PDFを出力する際には、電話番号またはメールアドレスと、入力いただいた履歴書の情報を本サービスに登録していただきます。
+            本サービスは会員登録なしで利用を開始できます。ただし、履歴書・職務経歴書のPDFを出力する際には、電話番号・メールアドレスと、入力いただいた履歴書・職務経歴書の情報を本サービスに登録していただきます。
+          </p>
+          <p>
+            「プロに無料で相談する」から面談を申し込む際には、申し込みフォームの内容を登録していただき、同意のうえで、提携先一覧に記載の有料職業紹介事業者に提供します。個人情報の取り扱いは、プライバシーポリシーに定めます。
           </p>
         </section>
 

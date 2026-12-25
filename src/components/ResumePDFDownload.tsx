@@ -13,10 +13,12 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { BasicInfo, DiagnosisResult } from "@/types";
 import type { CareerSheet } from "@/data/career";
-import { PARTNER_READY } from "@/data/partners";
+import { ACTIVE_PARTNERS, PARTNER_READY } from "@/data/partners";
 import { PDF_FONT_FAMILY } from "@/lib/pdf-fonts";
 import { PDF_DOWNLOADED_EVENT, trackFunnel } from "@/lib/funnel";
 import { safeSessionStorage } from "@/lib/flow-storage";
+import { MARKETING_CONSENT_TEXT, partnerConsentText, TERMS_VERSION } from "@/lib/register";
+import { createRequestIds } from "@/lib/request-id";
 import { detectSnsApp, type SnsApp } from "@/lib/in-app-browser";
 import { CareerSheetDocument } from "@/components/CareerSheetPDF";
 
@@ -578,7 +580,9 @@ interface DownloadProps {
 }
 
 type Platform = "ios" | "android" | "other";
-type ModalState = "hidden" | "showing";
+type ModalState = "hidden" | "showing" | "ready";
+
+const PARTNER_NAMES = ACTIVE_PARTNERS.map((p) => p.name);
 type DownloadTarget = "resume" | "career";
 
 export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSheet, disabled }: DownloadProps) {
@@ -596,13 +600,14 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
   const [consentMarketing, setConsentMarketing] = useState(false);
   const [modalError, setModalError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // 同意モーダルは最初の1回だけ（送信またはスキップのあとは直接ダウンロード）
+  // 同意モーダルは最初の1回だけ（登録できたあとは直接ダウンロード）
   const [consentDone, setConsentDone] = useState(false);
   // モーダルを開いたときに押されたボタン（どちらのPDFか）
   const [pendingTarget, setPendingTarget] = useState<DownloadTarget>("resume");
   const resumeUrlRef = useRef<string | null>(null);
   const careerUrlRef = useRef<string | null>(null);
-  const registeredRef = useRef(false);
+  const requestIds = useRef(createRequestIds());
+  const [registerFailed, setRegisterFailed] = useState(false);
 
   // アンケート
   const [jobChangeTiming, setJobChangeTiming] = useState("");
@@ -662,37 +667,72 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
     setModalState("showing");
   };
 
-  const handleModalSubmit = () => {
+  const closeModal = () => {
+    setModalState("hidden");
+    setModalError("");
+    setRegisterFailed(false);
+  };
+
+  // 登録できたら null、できなければ画面に出す文を返す
+  const register = async (): Promise<string | null> => {
+    const content = {
+      phone: basicInfo.phone || "",
+      email: basicInfo.email || "",
+      consentTerms,
+      consentPartnerReferral: consentPartner,
+      consentMarketing,
+      shownPartners: PARTNER_NAMES,
+      termsVersion: TERMS_VERSION,
+      resumeData: { ...basicInfo, selfPR: diagnosisResult.selfPR, careerSheet },
+      diagnosisType: diagnosisResult.type,
+      refSource: safeSessionStorage()?.getItem("ref_source") || null,
+      jobChangeTiming: jobChangeTiming || null,
+      employmentType: employmentType || null,
+      preferredLocation: preferredLocation || null,
+    };
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 20_000);
+    try {
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...content, requestId: requestIds.current(content) }),
+        signal: abort.signal,
+      });
+      if (res.ok) return null;
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      return data?.error || "登録に失敗しました。";
+    } catch {
+      return "通信に失敗しました。電波の良い場所でもう一度お試しください。";
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  // 先に登録し、成功を確かめてからPDFを渡す（先に画面が切り替わると、同意の記録が届かないことがある）
+  const handleModalSubmit = async () => {
+    if (isSubmitting) return;
     setModalError("");
     if (!consentTerms) {
       setModalError("利用規約・プライバシーポリシーへの同意が必要です。");
       return;
     }
     setIsSubmitting(true);
-    setModalState("hidden");
-    setConsentDone(true);
-    performDownload(pendingTarget);
-    // /api/register は1回だけ送る
-    if ((basicInfo.phone || basicInfo.email) && !registeredRef.current) {
-      registeredRef.current = true;
-      const refSource = safeSessionStorage()?.getItem("ref_source") || null;
-      fetch("/api/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          phone: basicInfo.phone || "",
-          email: basicInfo.email || "",
-          consentPartnerReferral: consentPartner,
-          consentMarketing,
-          resumeData: { ...basicInfo, selfPR: diagnosisResult.selfPR, careerSheet },
-          diagnosisType: diagnosisResult.type,
-          refSource,
-          jobChangeTiming: jobChangeTiming || null,
-          employmentType: employmentType || null,
-          preferredLocation: preferredLocation || null,
-        }),
-      }).catch(console.error);
+    const error = await register();
+    setIsSubmitting(false);
+    if (error) {
+      setModalError(error);
+      setRegisterFailed(true);
+      return;
     }
+    setConsentDone(true);
+    if (isMobile && !isLineIAB) {
+      // スマホは、通信のあとに新しいタブを開くと止められるため、もう一度押してもらう
+      setModalState("ready");
+      return;
+    }
+    closeModal();
+    performDownload(pendingTarget);
   };
 
   if (disabled) {
@@ -782,7 +822,7 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
             <div>
               <h3 id="consent-title" className="text-lg font-bold text-gray-900">PDFをダウンロードする前に</h3>
               <p className="text-sm text-gray-500 mt-1">
-                ご入力の情報（{[basicInfo.phone, basicInfo.email].filter(Boolean).join(" / ")}）を登録します。
+                連絡先（{[basicInfo.phone, basicInfo.email].filter(Boolean).join(" / ")}）と、履歴書・職務経歴書の内容（写真を含む）を保存します。提携先に渡すのは、下で同意した場合だけです。
               </p>
             </div>
 
@@ -875,7 +915,7 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
                       className="mt-0.5 shrink-0 w-5 h-5"
                     />
                     <span className="text-xs text-gray-700 leading-relaxed">
-                      氏名・連絡先・履歴書・職務経歴書の記載内容（写真・自己PRを含む）・診断結果・アンケート回答を、提携先一覧に記載の人材紹介会社に提供し、営業職の求人紹介を受けることに同意する（任意）
+                      {partnerConsentText(PARTNER_NAMES)}（任意）
                     </span>
                   </label>
                   <p className="mt-2 ml-8 text-xs text-gray-500">
@@ -892,7 +932,7 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
                   className="mt-0.5 shrink-0 w-5 h-5"
                 />
                 <span className="text-xs text-gray-700 leading-relaxed">
-                  転職・キャリアに役立つメールマガジンを受け取る（任意）
+                  {MARKETING_CONSENT_TEXT}（任意）
                 </span>
               </label>
             </div>
@@ -903,9 +943,23 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
               <p role="alert" className="text-sm text-red-600">{modalError}</p>
             )}
 
+            {registerFailed && (
+              <button
+                onClick={() => {
+                  closeModal();
+                  performDownload(pendingTarget);
+                }}
+                disabled={isSubmitting}
+                className="w-full text-sm text-blue-600 underline disabled:opacity-50"
+              >
+                登録せずにPDFだけ受け取る
+              </button>
+            )}
+
             <div className="flex gap-3">
               <button
-                onClick={() => setModalState("hidden")}
+                onClick={closeModal}
+                disabled={isSubmitting}
                 className="flex-1 border border-gray-300 text-gray-600 py-2.5 rounded-xl text-sm hover:bg-gray-50 transition"
               >
                 戻る
@@ -924,6 +978,26 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
               </button>
             </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {modalState === "ready" && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="ready-title" className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
+            <h3 id="ready-title" className="text-lg font-bold text-gray-900">PDFの準備ができました</h3>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              家族や友だちと共用のスマホでは、使い終わったPDFを消しておくと安心です。
+            </p>
+            <button
+              onClick={() => {
+                closeModal();
+                performDownload(pendingTarget);
+              }}
+              className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition"
+            >
+              PDFを開く
+            </button>
           </div>
         </div>
       )}

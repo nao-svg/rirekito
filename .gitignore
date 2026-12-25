@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 個人情報・鍵を誤って載せないため
+*.csv
+*.xlsx
+*.p12
+*.key
+*.dump
+/exports/
+supabase/.temp/
