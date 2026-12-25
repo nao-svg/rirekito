@@ -48,34 +48,38 @@ export default function Step3Result({ answers, experience, onConsult, onSelf, on
 
   return (
     <div className="space-y-8">
-      <div className="text-center space-y-2">
-        <p className="text-sm text-gray-500">あなたは</p>
-        <h2 className="text-4xl font-extrabold text-blue-600">営業マン、いける！</h2>
-        <div className="mt-4 rounded-xl bg-blue-50 border border-blue-100 p-4 text-left space-y-2">
-          {encouragementReasons(experience, result.type).map((r) => (
-            <p key={r} className="text-sm text-blue-900 leading-relaxed">{r}</p>
-          ))}
+      {/* 見出しの「こんな営業マン」がすぐ下のタイプカードを指すので、間に何も挟まない */}
+      <div className="space-y-4">
+        <h2 className="text-center text-3xl font-extrabold leading-tight text-blue-600">
+          <span className="block">あなたがなるなら、</span>
+          <span className="block">こんな営業マン！</span>
+        </h2>
+
+        {/* タイプカード */}
+        <div
+          className="rounded-2xl p-6 text-white shadow-lg"
+          style={{ background: `linear-gradient(135deg, ${typeDef.color}, ${typeDef.color}cc)` }}
+        >
+          <p className="text-sm font-medium opacity-80 mb-1">あなたのタイプ</p>
+          <h3 className="text-3xl font-bold mb-2">{result.type}</h3>
+          <p className="text-sm opacity-90">{typeDef.tagline}</p>
+          <div className="flex flex-wrap gap-2 mt-4">
+            {typeDef.traits.map((t) => (
+              <span
+                key={t}
+                className="bg-white/20 text-white text-xs px-3 py-1 rounded-full"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* タイプカード */}
-      <div
-        className="rounded-2xl p-6 text-white shadow-lg"
-        style={{ background: `linear-gradient(135deg, ${typeDef.color}, ${typeDef.color}cc)` }}
-      >
-        <p className="text-sm font-medium opacity-80 mb-1">あなたのタイプ</p>
-        <h3 className="text-3xl font-bold mb-2">{result.type}</h3>
-        <p className="text-sm opacity-90">{typeDef.tagline}</p>
-        <div className="flex flex-wrap gap-2 mt-4">
-          {typeDef.traits.map((t) => (
-            <span
-              key={t}
-              className="bg-white/20 text-white text-xs px-3 py-1 rounded-full"
-            >
-              {t}
-            </span>
-          ))}
-        </div>
+      <div className="rounded-xl bg-blue-50 border border-blue-100 p-4 space-y-2">
+        {encouragementReasons(experience, result.type).map((r) => (
+          <p key={r} className="text-sm text-blue-900 leading-relaxed">{r}</p>
+        ))}
       </div>
 
       {/* 詳細 */}
