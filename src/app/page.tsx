@@ -8,6 +8,7 @@ import { STAFF_TYPES } from "@/data/types";
 import { calcDiagnosis } from "@/data/scoring";
 import {
   INITIAL_FLOW,
+  isDiagnosisComplete,
   loadFlow,
   resolveRestoredFlow,
   safeSessionStorage,
@@ -24,6 +25,9 @@ import CareerInput from "@/components/steps/CareerInput";
 import { EMPTY_JOB, type CareerSheet } from "@/data/career";
 import { answerEvents, SCREEN_EVENTS, trackFunnel } from "@/lib/funnel";
 import LogoMark from "@/components/LogoMark";
+import OpenInBrowserNotice from "@/components/OpenInBrowserNotice";
+import { buildHandoverHash, parseHandoverHash } from "@/lib/handover";
+import { detectSnsApp } from "@/lib/in-app-browser";
 
 const DEFAULT_BASIC_INFO: BasicInfo = {
   name: "",
@@ -73,9 +77,12 @@ export default function Home() {
   // 初回マウント時に途中経過を復元し、?ref= を保存
   useEffect(() => {
     const storage = safeSessionStorage();
-    const { flow: resumed, personalInputLost } = resolveRestoredFlow(
-      storage ? loadFlow(storage) : INITIAL_FLOW,
-    );
+    const restored = resolveRestoredFlow(storage ? loadFlow(storage) : INITIAL_FLOW);
+    // このタブでまだ診断を終えていなければ、SNSアプリから引き継いだ診断結果（URL の # 以降）を使う
+    const handedOver = isDiagnosisComplete(restored.flow) ? null : parseHandoverHash(window.location.hash);
+    const { flow: resumed, personalInputLost } = handedOver
+      ? { flow: handedOver, personalInputLost: false }
+      : restored;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFlow(resumed);
     setInputLostNotice(personalInputLost);
@@ -90,6 +97,15 @@ export default function Home() {
     const storage = safeSessionStorage();
     if (storage) saveFlow(storage, flow);
   }, [flow, hydrated]);
+
+  // SNSアプリの中で書類づくりを始めたら、アプリのメニューの「ブラウザで開く」でも
+  // 診断結果を引き継げるよう、URL に付けておく。それ以外の画面では外す
+  const snsApp = hydrated ? detectSnsApp(navigator.userAgent) : null;
+  const handoverHash = snsApp && flow.screen === "basic" ? buildHandoverHash(flow) : "";
+  useEffect(() => {
+    if (!hydrated || window.location.hash === handoverHash) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search + handoverHash);
+  }, [hydrated, handoverHash]);
 
   // どの画面・何問目まで進んだかを数える（回答の中身は送らない）
   const answeredCount = flow.diagnosisAnswers.length + Object.keys(flow.experienceDraft).length;
@@ -228,6 +244,12 @@ export default function Home() {
             }}
             onSelf={() => goTo("basic")}
             onBack={() => goTo("diagnosis")}
+          />
+        )}
+        {screen === "basic" && snsApp && (
+          <OpenInBrowserNotice
+            app={snsApp}
+            url={window.location.origin + window.location.pathname + window.location.search + handoverHash}
           />
         )}
         {screen === "basic" && inputLostNotice && (
