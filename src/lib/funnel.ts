@@ -2,6 +2,7 @@ import { track } from "@vercel/analytics";
 import type { BeforeSendEvent } from "@vercel/analytics/next";
 import type { Screen } from "@/types";
 import { safeSessionStorage } from "@/lib/flow-storage";
+import { safeRef } from "@/lib/ref";
 
 // 「どの画面まで進んだか」を数えるための記録（Vercel Web Analytics に送る）。
 // 氏名・連絡先・診断の回答内容・診断タイプは送らない。送るのは下の名前と流入元（ref）だけ。
@@ -33,11 +34,7 @@ export function stripUrl(url: string): string {
 }
 export const redactEvent = (event: BeforeSendEvent): BeforeSendEvent => ({ ...event, url: stripUrl(event.url) });
 
-// ref は URL から誰でも書けるので、決まった文字だけ通す（メールアドレスや電話番号を送らないため、英字を必須にする）
-export function safeRef(ref: string | null): string {
-  if (!ref) return "なし";
-  return /^(?=.*[A-Za-z])[A-Za-z0-9_-]{1,40}$/.test(ref) ? ref : "その他";
-}
+export { safeRef };
 
 type Store = Pick<Storage, "getItem" | "setItem">;
 type Send = (name: string, data: { ref: string }) => void;

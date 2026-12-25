@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { FreeAnswers, StaffType } from "@/types";
 import { ACTIVE_PARTNERS } from "@/data/partners";
 import { LEAD_SUBMITTED_EVENT, trackFunnel } from "@/lib/funnel";
 import { safeSessionStorage } from "@/lib/flow-storage";
+import { createRequestIds } from "@/lib/request-id";
 import { useScrollToFirstError } from "@/lib/use-scroll-to-first-error";
 import {
   CONTACT_METHODS,
@@ -22,6 +23,7 @@ interface LeadFormProps {
   diagnosisType: StaffType;
   freeAnswers: FreeAnswers;
   selfPR: string;
+  onSubmitted: () => void;
   onBack: () => void;
 }
 
@@ -84,7 +86,7 @@ function ChoiceField({
   );
 }
 
-export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }: LeadFormProps) {
+export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onSubmitted, onBack }: LeadFormProps) {
   const [displayName, setDisplayName] = useState("");
   const [phone, setPhone] = useState("");
   const [contactMethod, setContactMethod] = useState<(typeof CONTACT_METHODS)[number]>("phone");
@@ -100,7 +102,8 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
   // 同意文に表示する提携先名（送信する shownPartners もこれと同じ）
   const partnerNames = ACTIVE_PARTNERS.map((p) => p.name);
   const partnerNamesLabel = partnerNames.join("、");
-  const lineUrl = ACTIVE_PARTNERS.find((p) => p.lineUrl)?.lineUrl;
+  const linePartner = ACTIVE_PARTNERS.find((p) => p.lineUrl);
+  const lineUrl = linePartner?.lineUrl;
 
   // LINE 希望の人は、申し込みの保存に成功してから友だち追加の画面へ移す。
   // 選んだ瞬間に移すと、氏名や電話番号が届かず、誰の追加か分からなくなる
@@ -111,12 +114,13 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
     return () => clearTimeout(timer);
   }, [redirectUrl]);
 
+  const requestIds = useRef(createRequestIds());
   const { formRef, showFirstError } = useScrollToFirstError();
 
   const handleSubmit = async () => {
     if (submitting) return;
     setFormError("");
-    const payload = {
+    const content = {
       displayName,
       phone,
       contactMethod,
@@ -130,6 +134,7 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
       refSource: safeSessionStorage()?.getItem("ref_source") ?? null,
       shownPartners: partnerNames,
     };
+    const payload = { ...content, requestId: requestIds.current(content) };
     const parsed = leadSchema.safeParse(payload);
     if (!parsed.success) {
       const errs: Partial<Record<FieldKey, string>> = {};
@@ -152,6 +157,7 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
       });
       if (res.ok) {
         trackFunnel(LEAD_SUBMITTED_EVENT);
+        onSubmitted();
         setDone(true);
         window.scrollTo({ top: 0, behavior: "auto" });
         return;
@@ -192,7 +198,7 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
           <ol className="mt-3 list-decimal space-y-4 pl-5 text-sm text-gray-800 leading-relaxed">
             {needsLineAdd && (
               <li>
-                このあとLINEの友だち追加画面に移動します。追加がないと、LINEでご連絡できません。移動しないときは、下のボタンを押してください。
+                このあと、{linePartner?.name}のLINE公式アカウントの友だち追加画面に移動します。追加がないと、LINEでご連絡できません。移動しないときは、下のボタンを押してください。
                 <a
                   href={lineUrl}
                   target="_blank"
@@ -282,7 +288,7 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
           </div>
           {contactMethod === "line" && lineUrl && (
             <p className="mt-2 text-sm text-gray-600 leading-relaxed">
-              申し込みのあと、LINEの友だち追加画面に移動します。
+              申し込みのあと、{linePartner?.name}のLINE公式アカウントの友だち追加画面に移動します。
             </p>
           )}
           {errorText("contactMethod")}
@@ -332,6 +338,13 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
         />
       </div>
 
+      {selfPR.trim() && (
+        <div className="rounded-xl border border-gray-200 bg-white p-4">
+          <p className="text-sm font-bold text-gray-800">一緒に送る自己PR</p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700">{selfPR.trim()}</p>
+        </div>
+      )}
+
       <div>
         <label className="flex items-start gap-2 text-sm text-gray-800 leading-relaxed">
           <input
@@ -348,6 +361,12 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
             ）
           </span>
         </label>
+        <p className="mt-2 ml-6 text-sm text-gray-600">
+          情報の扱い：
+          <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">
+            プライバシーポリシー
+          </Link>
+        </p>
         {errorText("consent")}
       </div>
 

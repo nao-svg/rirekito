@@ -25,10 +25,11 @@ export function rateLimitedResponse(rl: { retryAfterSec: number; reason: "minute
   );
 }
 
-export function streamPlainText(prompt: string, opts: { maxOutputTokens: number; tag: string }): Response {
+export function streamPlainText(prompt: string, opts: { maxOutputTokens: number; tag: string; abortSignal?: AbortSignal }): Response {
   const result = streamText({
     model: anthropic("claude-haiku-4-5-20251001"),
     maxOutputTokens: opts.maxOutputTokens,
+    abortSignal: opts.abortSignal, // 利用者が画面を離れたら、作るのもやめる
     onError: ({ error }) => {
       const e = error as { message?: string; statusCode?: number };
       console.error(`[${opts.tag}] streamText error:`, { message: e.message, statusCode: e.statusCode });

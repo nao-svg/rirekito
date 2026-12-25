@@ -26,8 +26,11 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   },
-  // XSS対策（モダンブラウザでは Content-Security-Policy 推奨だが、CSPは別途厳密設計が必要）
-  // ここではシンプルに既知ヘッダーのみ
+  // 埋め込み・送信先の書き換えを防ぐ（スクリプトの制限は、PDF 作成や計測を止めるおそれがあるので入れていない）
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  },
 ];
 
 const nextConfig: NextConfig = {

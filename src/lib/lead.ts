@@ -25,10 +25,12 @@ function normalizePhone(v: string): string {
     .replace(/\D/g, "");
 }
 
-const trimmed = (max: number) => z.string().trim().min(1).max(max);
+// 改行などを断る（通知メールに、うその「電話:」の行などを足されないようにする）
+const trimmed = (max: number) => z.string().trim().min(1).max(max).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u);
 const freeAnswer = z.string().trim().max(FREE_ANSWER_MAX);
 
 export const leadSchema = z.object({
+  requestId: z.uuid(), // 送り直しても二重に保存しないための番号
   displayName: trimmed(30),
   phone: z.string().max(30).transform(normalizePhone).pipe(z.string().regex(/^\d{10,11}$/)),
   contactMethod: z.enum(CONTACT_METHODS),
@@ -85,22 +87,29 @@ export async function sendLeadNotification(args: {
   timeoutMs?: number;
 }): Promise<"sent" | "skipped" | "failed"> {
   const { lead, leadId, partnerNames, apiKey, from, to, fetchImpl = fetch, timeoutMs = 5000 } = args;
-  if (!apiKey) return "skipped";
-  try {
-    const { subject, text } = buildLeadEmail(lead, leadId, partnerNames);
-    const res = await fetchImpl("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [to], subject, text }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) {
-      console.error("lead notification failed: status", res.status, "lead", leadId);
-      return "failed";
-    }
-    return "sent";
-  } catch (e) {
-    console.error("lead notification error:", e instanceof Error ? e.message : "unknown", "lead", leadId);
-    return "failed";
+  if (!apiKey) {
+    console.error("lead notification skipped: RESEND_API_KEY is not set, lead", leadId);
+    return "skipped";
   }
+  const { subject, text } = buildLeadEmail(lead, leadId, partnerNames);
+  const send = async (): Promise<boolean> => {
+    try {
+      const res = await fetchImpl("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `lead-${leadId}` },
+        body: JSON.stringify({ from, to: [to], subject, text }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!res.ok) {
+        console.error("lead notification failed: status", res.status, "lead", leadId);
+        return false;
+      }
+      return true;
+    } catch (e) {
+      console.error("lead notification error:", e instanceof Error ? e.message : "unknown", "lead", leadId);
+      return false;
+    }
+  };
+  // 一時的な失敗で通知を落とさないよう、1回だけ送り直す
+  return (await send()) || (await send()) ? "sent" : "failed";
 }

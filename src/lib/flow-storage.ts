@@ -29,7 +29,7 @@ export const INITIAL_FLOW: FlowState = {
   selfPR: "",
 };
 
-type SafeStorage = Pick<Storage, "getItem" | "setItem">;
+type SafeStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 // sessionStorage が使えない環境（設定でブロック・一部のプライベートモード）でも
 // 画面を止めないための入口。使えなければ null、使えても読み書きの失敗は握りつぶす。
@@ -56,6 +56,13 @@ export function safeSessionStorage(): SafeStorage | null {
         storage.setItem(key, value);
       } catch {
         // 保存できなくても画面は動かし続ける
+      }
+    },
+    removeItem: (key) => {
+      try {
+        storage.removeItem(key);
+      } catch {
+        // 消せなくても画面は動かし続ける
       }
     },
   };
@@ -145,6 +152,12 @@ export function resolveRestoredFlow(restored: FlowState): { flow: FlowState; per
     return { flow: { ...restored, screen: "basic" }, personalInputLost: true };
   }
   return { flow: restored, personalInputLost: false };
+}
+
+// 申し込みが終わったら消す。残すと、同じスマホを次に使う人の申し込みに、前の人の診断結果や自己PRが混ざる
+export function clearFlow(storage: Pick<Storage, "removeItem">): void {
+  storage.removeItem(FLOW_STORAGE_KEY);
+  storage.removeItem("ref_source");
 }
 
 export function saveFlow(storage: Pick<Storage, "setItem">, state: FlowState): void {

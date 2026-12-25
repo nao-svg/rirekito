@@ -7,6 +7,7 @@ import { BasicInfo, DiagnosisResult, Screen } from "@/types";
 import { STAFF_TYPES } from "@/data/types";
 import { calcDiagnosis } from "@/data/scoring";
 import {
+  clearFlow,
   INITIAL_FLOW,
   loadFlow,
   resolveRestoredFlow,
@@ -23,6 +24,7 @@ import { PARTNER_READY } from "@/data/partners";
 import CareerInput from "@/components/steps/CareerInput";
 import { EMPTY_JOB, type CareerSheet } from "@/data/career";
 import { answerEvents, SCREEN_EVENTS, trackFunnel } from "@/lib/funnel";
+import { safeRef } from "@/lib/ref";
 import LogoMark from "@/components/LogoMark";
 
 const DEFAULT_BASIC_INFO: BasicInfo = {
@@ -82,7 +84,7 @@ export default function Home() {
     setHydrated(true);
     const params = new URLSearchParams(window.location.search);
     const ref = params.get("ref");
-    if (ref) storage?.setItem("ref_source", ref);
+    if (ref) storage?.setItem("ref_source", safeRef(ref));
   }, []);
 
   useEffect(() => {
@@ -274,6 +276,10 @@ export default function Home() {
             diagnosisType={diagnosisResult.type}
             freeAnswers={flow.freeAnswers}
             selfPR={flow.selfPR}
+            onSubmitted={() => {
+              const storage = safeSessionStorage();
+              if (storage) clearFlow(storage);
+            }}
             onBack={() => goTo(leadBackTo)}
           />
         )}

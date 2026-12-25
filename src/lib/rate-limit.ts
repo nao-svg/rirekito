@@ -1,6 +1,8 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
+const UPSTASH_TIMEOUT_MS = 1500;
+
 // Upstash Redis が未設定の場合（ローカル開発等）はインメモリフォールバック
 function createLimiters() {
   // 手動設定の名前に加え、Vercel Marketplace 連携（プレフィックス UPSTASH_REDIS）が作る名前も読む
@@ -11,28 +13,31 @@ function createLimiters() {
     return null;
   }
 
-  const redis = new Redis({ url, token });
+  const redis = new Redis({ url, token, retry: { retries: 1, backoff: () => 100 } });
 
   return {
     minute: new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(5, "1 m"),
       prefix: "rl:min",
+      timeout: UPSTASH_TIMEOUT_MS,
     }),
     hour: new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(10, "1 h"),
       prefix: "rl:hr",
+      timeout: UPSTASH_TIMEOUT_MS,
     }),
     day: new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(20, "1 d"),
       prefix: "rl:day",
+      timeout: UPSTASH_TIMEOUT_MS,
     }),
   };
 }
 
-// インメモリフォールバック（ローカル開発用・Vercelでは使われない）
+// インメモリフォールバック（ローカル開発と、Upstash の未設定・障害のとき用）
 type Window = { count: number; resetAt: number };
 const memStore = {
   minute: new Map<string, Window>(),
@@ -86,6 +91,12 @@ export async function rateLimit(ip: string, scope?: string): Promise<RateLimitRe
       limiters.day.limit(id),
     ]);
 
+    // Upstash の部品は、応答が遅いと「許可」を返す。そのままだと制限なしになるので、インメモリで数える
+    if ([m, h, d].some((r) => r.reason === "timeout")) {
+      console.error("[rate-limit] Upstash timeout, falling back to in-memory");
+      return memRateLimit(id);
+    }
+
     if (!m.success) return { ok: false, retryAfterSec: Math.ceil((m.reset - Date.now()) / 1000), reason: "minute" };
     if (!h.success) return { ok: false, retryAfterSec: Math.ceil((h.reset - Date.now()) / 1000), reason: "hour" };
     if (!d.success) return { ok: false, retryAfterSec: Math.ceil((d.reset - Date.now()) / 1000), reason: "day" };
@@ -93,7 +104,7 @@ export async function rateLimit(ip: string, scope?: string): Promise<RateLimitRe
     return { ok: true };
   } catch (e) {
     // Upstash 障害時に登録・AI機能まで止めない：インメモリ制限に切り替える
-    console.error("[rate-limit] Upstash error, falling back to in-memory:", e);
+    console.error("[rate-limit] Upstash error, falling back to in-memory:", e instanceof Error ? e.name : "unknown");
     return memRateLimit(id);
   }
 }

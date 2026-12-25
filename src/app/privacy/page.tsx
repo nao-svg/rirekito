@@ -13,7 +13,7 @@ export default function PrivacyPage() {
         <header>
           <Link href="/" className="text-sm text-blue-600 hover:underline">← トップに戻る</Link>
           <h1 className="text-2xl font-bold text-gray-900 mt-3">プライバシーポリシー</h1>
-          <p className="text-xs text-gray-500 mt-1">最終更新日:2026年12月23日</p>
+          <p className="text-xs text-gray-500 mt-1">最終更新日:2026年12月25日</p>
         </header>
 
         <section className="space-y-3 text-sm text-gray-700 leading-relaxed">
@@ -30,7 +30,7 @@ export default function PrivacyPage() {
             <li>氏名・フリガナ・生年月日・性別、住所・電話番号・メールアドレス、学歴・職歴・資格情報、証明写真(任意)、本人希望</li>
             <li>職務経歴（期間・お店や会社の種類・雇用形態・仕事内容・頑張ったこと・活かせるスキル・職務要約）</li>
             <li>診断結果のタイプ、自己PR文章</li>
-            <li>同意の内容、アンケート回答（転職希望時期・雇用形態・希望勤務地）、流入元（URLの参照元情報）</li>
+            <li>同意の内容（同意いただいた文面、同意時点の提携先名）、アンケート回答（転職希望時期・雇用形態・希望勤務地）、流入元（URLの参照元情報）</li>
           </ul>
           <p className="font-medium text-gray-800">面談を申し込むとき</p>
           <ul className="list-disc list-inside space-y-1 pl-2">
@@ -56,6 +56,11 @@ export default function PrivacyPage() {
             本サービスのLINE公式アカウントでは、LINEの表示名と、トークでお送りいただいた内容（お名前、面接練習・転職相談の希望日程、ご相談内容など）を取得し、
             お問い合わせへの回答、および提携先が行う面接練習・転職相談の日程調整に利用します。これらはLINE公式アカウントの管理画面（LINEヤフー株式会社のサービス）上に保存されます。
           </p>
+          <p className="text-gray-600 mt-2">
+            <strong>提携先のLINE公式アカウントについて:</strong>
+            面談の申し込みで連絡方法に「LINE」を選んだ方には、申し込みのあと、提携先（{ACTIVE_PARTNERS.filter((p) => p.lineUrl).map((p) => p.name).join("、") || "現在はありません"}）が運営するLINE公式アカウントの友だち追加画面をご案内します。
+            友だち追加をされた場合、LINEの表示名やトークの内容は提携先が直接取得し、提携先のプライバシーポリシーに従って取り扱います。友だち追加は任意です。
+          </p>
         </section>
 
         <section className="space-y-2 text-sm text-gray-700 leading-relaxed">
@@ -66,7 +71,7 @@ export default function PrivacyPage() {
           <ul className="list-disc list-inside space-y-1 pl-2">
             <li>
               <strong>履歴書・職務経歴書のダウンロード時:</strong>
-              電話番号またはメールアドレス（いずれか1つ以上が必須です）、同意情報、アンケート回答、診断結果、および入力いただいた履歴書・職務経歴書の情報が、提携先への情報提供への同意の有無にかかわらず保存されます。
+              電話番号・メールアドレス、同意情報、アンケート回答、診断結果、および入力いただいた履歴書・職務経歴書の情報が、提携先への情報提供への同意の有無にかかわらず保存されます。
             </li>
             <li>
               <strong>面談の申し込み時:</strong>
@@ -81,8 +86,9 @@ export default function PrivacyPage() {
           </p>
           <ul className="list-disc list-inside space-y-1 pl-2">
             <li>電話番号・メールアドレス・同意情報・アンケート回答・診断結果・履歴書・職務経歴書データ・面談申し込みの内容: ユーザーからの削除請求があるまで、または本サービス終了時まで</li>
-            <li>サーバログ(IPアドレス・アクセス時刻): 最大90日間</li>
-            <li>外部AIサービスに送信されたテキスト: Anthropic社の規約に従う(最大30日間で削除)</li>
+            <li>サーバログ(IPアドレス・アクセス時刻): 最大30日間</li>
+            <li>短時間に大量の送信があったときに止めるためのIPアドレスの記録: 最大2日程度</li>
+            <li>外部AIサービスに送信されたテキスト: Anthropic社の規約に従う(原則30日以内に削除。規約違反の調査や法令対応などの例外を除く)</li>
           </ul>
         </section>
 
@@ -97,7 +103,7 @@ export default function PrivacyPage() {
               <strong>提携先への求人紹介のための提供:</strong>
               次の2つの場合に限り、以下のとおり提供します。
               (1) 履歴書・職務経歴書のダウンロード時に、氏名・連絡先・履歴書・職務経歴書の記載内容（写真・自己PRを含む）・診断結果・アンケート回答を提携先に提供することに同意するチェックを入れた場合。チェックはデフォルトOFF（未選択）であり、ご自身の意思でのみ有効になります。
-              (2) 「プロに無料で相談する」から面談を申し込む場合。申し込みフォームの同意（必須）にチェックを入れ、入力した内容・診断結果（自己PRを書いた場合はその文章も）を提携先に提供することに同意いただいた場合に限ります。提供の前に、運営者が内容を確認します。
+              (2) 「プロに無料で相談する」から面談を申し込む場合。申し込みフォームの同意（必須）にチェックを入れ、入力した内容・診断結果（自己PRを書いた場合はその文章も）を提携先に提供することに同意いただいた場合に限ります。申し込みの内容は、運営者が確認してから提供します（ご自身で提携先のLINE公式アカウントを友だち追加された場合の、LINE上のやりとりを除きます）。
               {PARTNER_READY ? (
                 <ul className="list-[circle] list-inside pl-4 mt-1 space-y-1">
                   <li>
@@ -139,15 +145,22 @@ export default function PrivacyPage() {
         <section className="space-y-2 text-sm text-gray-700 leading-relaxed">
           <h2 className="text-lg font-semibold text-gray-900">4. 外部サービスへの送信</h2>
           <p>
-            職務要約をAIで作る際、職務経歴の入力内容（期間・お店や会社の種類・雇用形態・仕事内容・補足・頑張ったこと・活かせるスキル）がAnthropic社（Claude、米国の事業者）に送信されます。入力内容にお店の名前などが含まれる場合は、そのまま送信されます。氏名・住所・電話番号などは送信されません。
+            職務要約をAIで作る際、職務経歴の入力内容（期間・お店や会社の種類・雇用形態・仕事内容・補足・頑張ったこと・活かせるスキル）がAnthropic社（Claude、米国の事業者）に送信されます。氏名・住所・電話番号の入力欄の内容は送信しませんが、自由に書ける欄（補足・頑張ったこと）に書かれた内容は、お店の名前や人の名前も含めてそのまま送信されます。
           </p>
           <p>
             電話番号・メールアドレス・履歴書データは、Supabase, Inc.（米国の事業者）が提供するデータベースに保存されます。データの保存場所は日本国内（東京リージョン）です。
             Supabase のプライバシーポリシーは <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">supabase.com/privacy</a> をご確認ください。
           </p>
           <p>
-            面談の申し込みがあったことを運営者へ知らせるメールは、メール配信サービス（Resend, Inc.、米国の事業者）を通じて送信します。そのため、申し込みをされた方の氏名・電話番号・連絡方法・つながりやすい時間帯などが、運営者への通知を目的として米国にある同社に送信（提供・委託）されます。
+            面談の申し込みがあったことを運営者へ知らせるメールは、メール配信サービス（Resend, Inc.、米国の事業者）を通じて送信します。そのため、申し込みをされた方の氏名・電話番号・連絡方法・つながりやすい時間帯・現在と希望のお仕事・診断結果のタイプが、運営者への通知を目的として米国にある同社に送信（提供・委託）されます。
             Resend のプライバシーポリシーは <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">resend.com/legal/privacy-policy</a> をご確認ください。
+          </p>
+          <p>
+            本サービスは、Vercel Inc.（米国の事業者）のサーバー上で動いています。入力いただいた内容は、同社のサーバー（通常は東京リージョン）を通って、上記の各サービスへ送られます。あわせて、ロボットによる不正な送信を見分けるため、同社の「BotID」を利用しており、ブラウザや端末の情報が同社に送信されます。
+          </p>
+          <p>
+            短時間に大量の送信を防ぐため、IPアドレスを Upstash, Inc.（米国の事業者）のデータベースに一時的に記録します。
+            Upstash のプライバシーポリシーは <a href="https://upstash.com/privacy" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">upstash.com/privacy</a> をご確認ください。
           </p>
         </section>
 
