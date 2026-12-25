@@ -14,10 +14,21 @@ describe("detectSnsApp", () => {
     expect(detectSnsApp(ua)).toBe(expected);
   });
 
+  // 2026-12-25 に本番の記録で確認：iPhone の TikTok（DMのリンク）は、アプリ名も Safari も名乗らない
+  it.each([
+    ["TikTok（iPhone・DMのリンク）", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"],
+    ["名乗らないアプリ（Android）", ANDROID],
+  ])("%s は、名前が分からなくてもアプリの中と見分ける", (_label, ua) => {
+    expect(detectSnsApp(ua)).toBe("このアプリ");
+  });
+
   it.each([
     ["Safari", `${IPHONE} Version/18.5 Mobile/15E148 Safari/604.1`],
     ["Chrome", ANDROID.replace("; wv", "").replace("Version/4.0 ", "")],
-    ["LINE（専用の案内がすでにある）", `${IPHONE} Mobile/22F76 Safari Line/15.10.0`],
+    ["Chrome（iPhone）", `${IPHONE} CriOS/140.0.0.0 Mobile/15E148 Safari/604.1`],
+    ["パソコンの Chrome", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"],
+    ["LINE（専用の案内がすでにある）", `${IPHONE} Mobile/15E148 Safari Line/26.20.0`],
+    ["LINE（Android）", `${ANDROID} Line/26.20.0/IAB`],
   ])("%s では何も出さない", (_label, ua) => {
     expect(detectSnsApp(ua)).toBeNull();
   });
