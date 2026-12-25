@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
+// Upstash の返事を待つ上限。これを過ぎたらインメモリに切り替える
 const UPSTASH_TIMEOUT_MS = 1500;
 
 // Upstash Redis が未設定の場合（ローカル開発等）はインメモリフォールバック
@@ -13,6 +14,7 @@ function createLimiters() {
     return null;
   }
 
+  // 既定では、つながらないときに5回やり直して約4秒待つ。申し込みの送信を待たせないため、やり直しを1回に抑える
   const redis = new Redis({ url, token, retry: { retries: 1, backoff: () => 100 } });
 
   return {

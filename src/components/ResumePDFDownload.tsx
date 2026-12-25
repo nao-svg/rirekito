@@ -19,6 +19,7 @@ import { PDF_DOWNLOADED_EVENT, trackFunnel } from "@/lib/funnel";
 import { safeSessionStorage } from "@/lib/flow-storage";
 import { MARKETING_CONSENT_TEXT, partnerConsentText, TERMS_VERSION } from "@/lib/register";
 import { createRequestIds } from "@/lib/request-id";
+import { detectSnsApp, type SnsApp } from "@/lib/in-app-browser";
 import { CareerSheetDocument } from "@/components/CareerSheetPDF";
 
 const BORDER = "1px solid #000";
@@ -590,6 +591,7 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
   const [platform, setPlatform] = useState<Platform>("other");
   const [showHelp, setShowHelp] = useState(false);
   const [isLineIAB, setIsLineIAB] = useState(false);
+  const [snsApp, setSnsApp] = useState<SnsApp | null>(null);
 
   // メアド登録モーダル
   const [modalState, setModalState] = useState<ModalState>("hidden");
@@ -621,6 +623,7 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
     if (/iPad|iPhone|iPod/.test(ua)) setPlatform("ios");
     else if (/Android/.test(ua)) setPlatform("android");
     setIsLineIAB(/Line\//i.test(ua));
+    setSnsApp(detectSnsApp(ua));
     return () => window.removeEventListener("resize", check);
   }, []);
 
@@ -639,6 +642,10 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
     if (isLineIAB) {
       // LINE IABはwindow.open(_blank)が封鎖されているため、現在タブでblobを開く
       window.location.href = url;
+    } else if (snsApp) {
+      // SNSアプリは新しい画面を開けないことがある。開けなかったら現在タブで開く
+      // （noopener を付けると成否が分からないので付けない。開くのは自分で作ったPDFだけ）
+      if (!window.open(url, "_blank")) window.location.href = url;
     } else if (isMobile) {
       window.open(url, "_blank", "noopener,noreferrer");
     } else {
@@ -746,6 +753,13 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
           📱 <span className="font-semibold">LINEブラウザをご使用中です。</span><br />
           右上の「…」→「外部ブラウザで開く」でSafari・Chromeから使うと、PDFを簡単に保存できます。<br />
           このままでもダウンロードできますが、画面が切り替わる場合があります。
+        </div>
+      )}
+
+      {snsApp && (
+        <div className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 text-xs text-amber-800 leading-relaxed">
+          <span className="font-semibold">{snsApp}の中では、PDFを保存できないことがあります。</span><br />
+          保存できないときは、SafariかChromeで開き直してください。安全のため入力内容は引き継がれないので、もう一度入力が必要です。
         </div>
       )}
 
