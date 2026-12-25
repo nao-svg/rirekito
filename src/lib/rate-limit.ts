@@ -91,15 +91,16 @@ export async function rateLimit(ip: string, scope?: string): Promise<RateLimitRe
       limiters.day.limit(id),
     ]);
 
-    // Upstash の部品は、応答が遅いと「許可」を返す。そのままだと制限なしになるので、インメモリで数える
+    if (!m.success) return { ok: false, retryAfterSec: Math.ceil((m.reset - Date.now()) / 1000), reason: "minute" };
+    if (!h.success) return { ok: false, retryAfterSec: Math.ceil((h.reset - Date.now()) / 1000), reason: "hour" };
+    if (!d.success) return { ok: false, retryAfterSec: Math.ceil((d.reset - Date.now()) / 1000), reason: "day" };
+
+    // Upstash の部品は、応答が遅いと「許可」を返す。そのままだと制限なしになるので、インメモリで数える。
+    // 上限超えと分かっているものは、先に上で断っておく
     if ([m, h, d].some((r) => r.reason === "timeout")) {
       console.error("[rate-limit] Upstash timeout, falling back to in-memory");
       return memRateLimit(id);
     }
-
-    if (!m.success) return { ok: false, retryAfterSec: Math.ceil((m.reset - Date.now()) / 1000), reason: "minute" };
-    if (!h.success) return { ok: false, retryAfterSec: Math.ceil((h.reset - Date.now()) / 1000), reason: "hour" };
-    if (!d.success) return { ok: false, retryAfterSec: Math.ceil((d.reset - Date.now()) / 1000), reason: "day" };
 
     return { ok: true };
   } catch (e) {
