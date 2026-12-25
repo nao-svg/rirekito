@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { BasicInfo, CertificationEntry, EducationEntry, WorkHistoryEntry } from "@/types";
+import { useScrollToFirstError } from "@/lib/use-scroll-to-first-error";
 
 interface Props {
   data: BasicInfo;
@@ -59,6 +60,7 @@ export default function Step1BasicInfo({ data, onChange, onNext, onBack, nextLab
   const [phoneError, setPhoneError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const { formRef, showFirstError } = useScrollToFirstError();
   const [isNavigating, setIsNavigating] = useState(false);
   const [originalPhoto, setOriginalPhoto] = useState<string>("");
   const [zoom, setZoom] = useState(1.0);
@@ -126,8 +128,13 @@ export default function Step1BasicInfo({ data, onChange, onNext, onBack, nextLab
     data.name.trim() && data.nameKana.trim() && data.birthDate &&
     !validatePhone(data.phone) && !validateEmail(data.email);
 
+  // 「次へ」を押したあとだけ出す。入力すると消える
+  const nameError = submitted && !data.name.trim() ? "氏名を入力してください。" : "";
+  const nameKanaError = submitted && !data.nameKana.trim() ? "フリガナを入力してください。" : "";
+  const birthDateError = submitted && !data.birthDate ? "生年月日を入力してください。" : "";
+
   return (
-    <div className="space-y-8">
+    <div ref={formRef} className="space-y-8">
       <div>
         <h2 className="text-xl font-bold text-gray-800 mb-1">基本情報</h2>
         <p className="text-sm text-gray-500">履歴書に記載する情報を入力してください</p>
@@ -201,8 +208,9 @@ export default function Step1BasicInfo({ data, onChange, onNext, onBack, nextLab
             value={data.name}
             onChange={(e) => update("name", e.target.value)}
             placeholder="山田 太郎"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${nameError ? "border-red-400" : "border-gray-300"}`}
           />
+          {nameError && <p role="alert" className="text-sm text-red-600 mt-1">{nameError}</p>}
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -213,8 +221,9 @@ export default function Step1BasicInfo({ data, onChange, onNext, onBack, nextLab
             value={data.nameKana}
             onChange={(e) => update("nameKana", e.target.value)}
             placeholder="ヤマダ タロウ"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${nameKanaError ? "border-red-400" : "border-gray-300"}`}
           />
+          {nameKanaError && <p role="alert" className="text-sm text-red-600 mt-1">{nameKanaError}</p>}
         </div>
       </div>
 
@@ -228,8 +237,9 @@ export default function Step1BasicInfo({ data, onChange, onNext, onBack, nextLab
             type="date"
             value={data.birthDate}
             onChange={(e) => update("birthDate", e.target.value)}
-            className="w-full min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 box-border"
+            className={`w-full min-w-0 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 box-border ${birthDateError ? "border-red-400" : "border-gray-300"}`}
           />
+          {birthDateError && <p role="alert" className="text-sm text-red-600 mt-1">{birthDateError}</p>}
         </div>
         <div className="min-w-0">
           <label className="block text-sm font-medium text-gray-700 mb-1">性別</label>
@@ -302,7 +312,7 @@ export default function Step1BasicInfo({ data, onChange, onNext, onBack, nextLab
             placeholder="09012345678（ハイフンなし）"
             className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${phoneError ? "border-red-400" : "border-gray-300"}`}
           />
-          {phoneError && <p className="text-xs text-red-500 mt-1">{phoneError}</p>}
+          {phoneError && <p role="alert" className="text-sm text-red-600 mt-1">{phoneError}</p>}
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -319,7 +329,7 @@ export default function Step1BasicInfo({ data, onChange, onNext, onBack, nextLab
             placeholder="example@email.com"
             className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${emailError ? "border-red-400" : "border-gray-300"}`}
           />
-          {emailError && <p className="text-xs text-red-500 mt-1">{emailError}</p>}
+          {emailError && <p role="alert" className="text-sm text-red-600 mt-1">{emailError}</p>}
         </div>
       </div>
 
@@ -492,6 +502,8 @@ export default function Step1BasicInfo({ data, onChange, onNext, onBack, nextLab
             if (isValid) {
               setIsNavigating(true);
               onNext();
+            } else {
+              showFirstError();
             }
           }}
           disabled={isNavigating}

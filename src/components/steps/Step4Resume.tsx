@@ -183,15 +183,15 @@ export default function Step4Resume({ basicInfo, diagnosisResult, careerSheet, o
         </div>
       )}
 
-      {/* ボタン */}
-      <div className="flex gap-3">
+      {/* ボタン。スマホでは横幅いっぱいに縦に並べ、「戻る」を最後に置く */}
+      <div className="flex flex-col-reverse gap-3 sm:flex-row">
         <button
           onClick={onBack}
-          className="flex-1 border border-gray-300 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-50 transition"
+          className="py-3 text-sm text-gray-500 underline sm:flex-1 sm:rounded-xl sm:border sm:border-gray-300 sm:text-base sm:font-medium sm:text-gray-700 sm:no-underline sm:hover:bg-gray-50 transition"
         >
           ← 戻る
         </button>
-        <div className="flex-[2]">
+        <div className="sm:flex-[2]">
           <ResumePDFDownload
             basicInfo={basicInfo}
             diagnosisResult={{ ...diagnosisResult, selfPR }}

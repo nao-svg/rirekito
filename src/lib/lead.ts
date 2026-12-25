@@ -9,6 +9,10 @@ export const CONTACT_METHOD_LABELS: Record<(typeof CONTACT_METHODS)[number], str
 };
 export const CONTACT_TIMES = ["平日 午前", "平日 午後", "平日 夜（18時以降）", "土日祝", "いつでも"] as const;
 
+// 申し込みフォームの選択肢。サーバー側は、公開の切り替わり中に古い画面から届く自由入力も受け取れるよう文字列のまま検証する
+export const CURRENT_JOBS = ["アルバイト・パート", "正社員", "契約・派遣社員", "働いていない", "その他"] as const;
+export const DESIRED_JOBS = ["営業職", "営業も含めて相談したい", "まだ決まっていない"] as const;
+
 /** 申し込み後の画面で約束する連絡の期限。変えるときは提携先が守れるか確認する */
 export function contactDeadline(contactTime: string): string {
   return contactTime === "土日祝" ? "次の土日祝" : "1営業日以内";

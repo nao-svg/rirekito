@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { FreeAnswers, StaffType } from "@/types";
 import { ACTIVE_PARTNERS } from "@/data/partners";
 import { LEAD_SUBMITTED_EVENT, trackFunnel } from "@/lib/funnel";
 import { safeSessionStorage } from "@/lib/flow-storage";
+import { useScrollToFirstError } from "@/lib/use-scroll-to-first-error";
 import {
   CONTACT_METHODS,
   CONTACT_METHOD_LABELS,
   CONTACT_TIMES,
+  CURRENT_JOBS,
+  DESIRED_JOBS,
   contactDeadline,
   leadConsentText,
   leadSchema,
@@ -29,13 +32,57 @@ const FIELD_MESSAGES: Record<FieldKey, string> = {
   phone: "10〜11桁で入力してください。",
   contactMethod: "連絡方法を選んでください。",
   contactTime: "つながりやすい時間帯を選んでください。",
-  currentJob: "今のお仕事を50文字以内で入力してください。",
-  desiredJob: "希望のお仕事を50文字以内で入力してください。",
+  currentJob: "今のお仕事を選んでください。",
+  desiredJob: "希望のお仕事を選んでください。",
   consent: "同意にチェックを入れてください。",
 };
 
+// 申し込めたことを読んでもらい、計測の送信も終えてから LINE へ移るための待ち時間
+const LINE_REDIRECT_MS = 2000;
+
 const inputClass =
   "w-full rounded-xl border border-gray-300 bg-white p-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500";
+
+function ChoiceField({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+  error,
+}: {
+  legend: string;
+  name: string;
+  options: readonly string[];
+  value: string;
+  onChange: (v: string) => void;
+  error: ReactNode;
+}) {
+  return (
+    <fieldset>
+      <legend className="block text-sm font-bold text-gray-800 mb-2">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <label
+            key={option}
+            className="flex min-h-11 cursor-pointer items-center rounded-xl border border-gray-300 bg-white px-4 text-sm text-gray-800 transition has-checked:border-blue-600 has-checked:bg-blue-600 has-checked:font-bold has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-blue-500 has-focus-visible:ring-offset-2"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option}
+              checked={value === option}
+              onChange={() => onChange(option)}
+              className="sr-only"
+            />
+            {option}
+          </label>
+        ))}
+      </div>
+      {error}
+    </fieldset>
+  );
+}
 
 export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }: LeadFormProps) {
   const [displayName, setDisplayName] = useState("");
@@ -54,6 +101,17 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
   const partnerNames = ACTIVE_PARTNERS.map((p) => p.name);
   const partnerNamesLabel = partnerNames.join("、");
   const lineUrl = ACTIVE_PARTNERS.find((p) => p.lineUrl)?.lineUrl;
+
+  // LINE 希望の人は、申し込みの保存に成功してから友だち追加の画面へ移す。
+  // 選んだ瞬間に移すと、氏名や電話番号が届かず、誰の追加か分からなくなる
+  const redirectUrl = done && contactMethod === "line" ? lineUrl : undefined;
+  useEffect(() => {
+    if (!redirectUrl) return;
+    const timer = setTimeout(() => window.location.assign(redirectUrl), LINE_REDIRECT_MS);
+    return () => clearTimeout(timer);
+  }, [redirectUrl]);
+
+  const { formRef, showFirstError } = useScrollToFirstError();
 
   const handleSubmit = async () => {
     if (submitting) return;
@@ -80,6 +138,7 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
         if (key in FIELD_MESSAGES && !errs[key as FieldKey]) errs[key as FieldKey] = FIELD_MESSAGES[key as FieldKey];
       }
       setFieldErrors(errs);
+      showFirstError();
       if (Object.keys(errs).length === 0) setFormError("入力内容を確認してください。");
       return;
     }
@@ -133,7 +192,7 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
           <ol className="mt-3 list-decimal space-y-4 pl-5 text-sm text-gray-800 leading-relaxed">
             {needsLineAdd && (
               <li>
-                下のボタンから、LINEで友だち追加してください。追加がないと、LINEでご連絡できません。
+                このあとLINEの友だち追加画面に移動します。追加がないと、LINEでご連絡できません。移動しないときは、下のボタンを押してください。
                 <a
                   href={lineUrl}
                   target="_blank"
@@ -163,7 +222,7 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
     ) : null;
 
   return (
-    <div className="space-y-6">
+    <div ref={formRef} className="space-y-6">
       <div>
         <h2 className="text-xl font-bold text-gray-900">プロに無料で相談する</h2>
         <p className="text-sm text-gray-600 mt-2 leading-relaxed">
@@ -221,6 +280,11 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
               </label>
             ))}
           </div>
+          {contactMethod === "line" && lineUrl && (
+            <p className="mt-2 text-sm text-gray-600 leading-relaxed">
+              申し込みのあと、LINEの友だち追加画面に移動します。
+            </p>
+          )}
           {errorText("contactMethod")}
         </fieldset>
 
@@ -243,37 +307,29 @@ export default function LeadForm({ diagnosisType, freeAnswers, selfPR, onBack }:
           {errorText("contactTime")}
         </div>
 
-        <div>
-          <label htmlFor="lead-current" className="block text-sm font-bold text-gray-800 mb-1">
-            今のお仕事
-          </label>
-          <input
-            id="lead-current"
-            type="text"
-            value={currentJob}
-            onChange={(e) => setCurrentJob(e.target.value)}
-            placeholder="例：飲食店のアルバイト"
-            maxLength={50}
-            className={inputClass}
-          />
-          {errorText("currentJob")}
-        </div>
+        <ChoiceField
+          legend="今のお仕事"
+          name="currentJob"
+          options={CURRENT_JOBS}
+          value={currentJob}
+          onChange={(v) => {
+            setCurrentJob(v);
+            setFieldErrors((prev) => ({ ...prev, currentJob: undefined }));
+          }}
+          error={errorText("currentJob")}
+        />
 
-        <div>
-          <label htmlFor="lead-desired" className="block text-sm font-bold text-gray-800 mb-1">
-            希望のお仕事
-          </label>
-          <input
-            id="lead-desired"
-            type="text"
-            value={desiredJob}
-            onChange={(e) => setDesiredJob(e.target.value)}
-            placeholder="例：営業職"
-            maxLength={50}
-            className={inputClass}
-          />
-          {errorText("desiredJob")}
-        </div>
+        <ChoiceField
+          legend="希望のお仕事"
+          name="desiredJob"
+          options={DESIRED_JOBS}
+          value={desiredJob}
+          onChange={(v) => {
+            setDesiredJob(v);
+            setFieldErrors((prev) => ({ ...prev, desiredJob: undefined }));
+          }}
+          error={errorText("desiredJob")}
+        />
       </div>
 
       <div>

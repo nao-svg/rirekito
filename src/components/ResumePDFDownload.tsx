@@ -700,7 +700,7 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-3 sm:gap-2">
       {isLineIAB && (
         <div className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 text-xs text-amber-800 leading-relaxed">
           📱 <span className="font-semibold">LINEブラウザをご使用中です。</span><br />
@@ -711,7 +711,7 @@ export default function ResumePDFDownload({ basicInfo, diagnosisResult, careerSh
 
       <button
         onClick={() => setShowPreview(true)}
-        className="block w-full border border-blue-600 text-blue-600 py-2.5 rounded-xl font-medium hover:bg-blue-50 transition text-center text-sm"
+        className="order-last sm:order-none block w-full border border-blue-600 text-blue-600 py-2.5 rounded-xl font-medium hover:bg-blue-50 transition text-center text-sm"
       >
         👁 履歴書PDFをプレビュー
       </button>
